@@ -12,7 +12,7 @@
   header,#info,#lobby{width:100%;max-width:820px}
   header{display:flex;justify-content:space-between;align-items:center;padding:10px 4px 16px;border-bottom:1px solid var(--border);margin-bottom:16px}
   .logo{font-size:20px;font-weight:800;letter-spacing:1px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
-  .btn{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .btn{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font-size:12px;font-weight:600;cursor:pointer}
   .btn:hover{background:var(--hover);border-color:var(--accent)}
   .btn-primary{background:linear-gradient(135deg,#0284c7,#7c3aed);border:none}
   #info{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:16px 20px;margin-bottom:16px}
@@ -33,7 +33,7 @@
   .hud{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14px;font-weight:700}
   .hud span{color:var(--accent)}
   canvas#game{width:100%;max-width:440px;aspect-ratio:1/1;background:#111827;border:2px solid var(--border);border-radius:14px;display:block}
-  .cbar{margin-top:12px;gap:8px}
+  .cbar{margin-top:12px;gap:6px;flex-wrap:wrap}
   .kleg{font-size:12px;color:var(--muted)}
   .tpad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,52px);gap:8px;margin-top:14px}
   .tbtn{background:var(--panel);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:18px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
@@ -59,6 +59,7 @@
     <div class="pill"><kbd>1</kbd>–<kbd>8</kbd> Quick Launch</div>
     <div class="pill"><kbd>Arrows</kbd> / <kbd>WASD</kbd> Move</div>
     <div class="pill"><kbd>Space</kbd> / <kbd>Enter</kbd> Jump, Fire, Rotate &amp; Dig</div>
+    <div class="pill"><kbd>T</kbd> Toggle Timed/Free (Duel)</div>
     <div class="pill"><kbd>F</kbd> / <kbd>Shift</kbd> Flag Mine</div>
     <div class="pill"><kbd>P</kbd> Pause</div>
     <div class="pill"><kbd>R</kbd> Restart</div>
@@ -77,7 +78,8 @@
   <canvas id="game" width="400" height="400"></canvas>
   <div class="cbar">
     <div class="kleg" id="kleg"></div>
-    <div>
+    <div style="display:flex;gap:6px">
+      <button class="btn" id="btn-mode" style="display:none">Mode: FREE (T)</button>
       <button class="btn" id="btn-pause">Pause (P)</button>
       <button class="btn" id="btn-restart">Restart (R)</button>
     </div>
@@ -95,13 +97,10 @@
 </footer>
 
 <script>
-window.onerror = function(msg) {
-  document.getElementById('lobby').innerHTML = '<div style="color:#f43f5e;padding:16px">Error: ' + msg + '</div>';
-};
 (() => {
   const cv = document.getElementById('game'), cx = cv.getContext('2d'), W = 400, H = 400;
   const info = document.getElementById('info'), lobby = document.getElementById('lobby'), stage = document.getElementById('stage');
-  const bLobby = document.getElementById('btn-lobby'), bSound = document.getElementById('btn-sound'), bPause = document.getElementById('btn-pause'), bRestart = document.getElementById('btn-restart');
+  const bLobby = document.getElementById('btn-lobby'), bSound = document.getElementById('btn-sound'), bPause = document.getElementById('btn-pause'), bRestart = document.getElementById('btn-restart'), bMode = document.getElementById('btn-mode');
   const hTitle = document.getElementById('hud-title'), hScore = document.getElementById('hud-score'), hBest = document.getElementById('hud-best'), kleg = document.getElementById('kleg');
   let snd = true, actx = null, cur = null, paused = false;
   const held = {};
@@ -123,7 +122,7 @@ window.onerror = function(msg) {
   const META = [
     { id:'serpent', icon:'🐍', name:'Serpent', desc:'Collect energy orbs and grow without hitting walls or your tail.', keys:'Arrows / WASD • P: Pause • R: Restart' },
     { id:'stack', icon:'🧱', name:'Block Stack', desc:'Rotate and drop falling shapes to clear full horizontal rows.', keys:'←/→ Move • ↑/Space Rotate • ↓ Drop' },
-    { id:'duel', icon:'🏓', name:'Paddle Duel', desc:'Fast-paced rally match against a reactive CPU opponent.', keys:'↑/↓ or W/S: Move Paddle' },
+    { id:'duel', icon:'🏓', name:'Paddle Duel', desc:'Spin-shot rally duel vs CPU. Press T for 60s Timed or Free mode.', keys:'↑/↓ Move • T: Timed/Free Mode' },
     { id:'defender', icon:'👾', name:'Star Defender', desc:'Blast descending alien squadrons before they reach orbit.', keys:'←/→ Move • Space/Enter: Fire' },
     { id:'merge', icon:'🔢', name:'Tile Merge', desc:'Slide and combine matching numbers to build the 2048 tile.', keys:'Arrows / WASD: Slide Tiles' },
     { id:'mines', icon:'💣', name:'Mine Grid', desc:'Use number clues to clear every safe square on the board.', keys:'Arrows: Move • Space: Dig • F/Shift: Flag' },
@@ -139,6 +138,7 @@ window.onerror = function(msg) {
     if (c === 'Escape') return showLobby();
     if (c === 'KeyP') return togglePause();
     if (c === 'KeyR') return restartGame();
+    if (c === 'KeyT' && cur.id === 'duel') return duel.toggleMode();
     if (paused) return;
     const m = { ArrowUp:'UP',KeyW:'UP',ArrowDown:'DOWN',KeyS:'DOWN',ArrowLeft:'LEFT',KeyA:'LEFT',ArrowRight:'RIGHT',KeyD:'RIGHT',Space:'ACTION',Enter:'ACTION',KeyF:'FLAG',ShiftLeft:'FLAG',ShiftRight:'FLAG' };
     if (m[c]) cur.input(m[c]);
@@ -160,7 +160,7 @@ window.onerror = function(msg) {
   function overlay(t, s) {
     cx.fillStyle = 'rgba(15,17,23,.85)'; cx.fillRect(40, 145, 320, 110);
     cx.strokeStyle = '#38bdf8'; cx.lineWidth = 2; cx.strokeRect(40, 145, 320, 110);
-    cx.fillStyle = '#f8fafc'; cx.font = 'bold 26px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, 200, 185);
+    cx.fillStyle = '#f8fafc'; cx.font = 'bold 24px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, 200, 185);
     cx.fillStyle = '#94a3b8'; cx.font = '14px sans-serif'; cx.fillText(s, 200, 222);
   }
 
@@ -233,11 +233,19 @@ window.onerror = function(msg) {
   };
 
   const duel = {
-    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0,
-    init(){ this.py=165; this.ay=165; this.score=0; this.cpu=0; this.ball(1); },
+    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0, mode:'free', timeLeft:60, over:false,
+    init(){ this.py=165; this.ay=165; this.score=0; this.cpu=0; this.timeLeft=60; this.over=false; this.ball(1); },
+    toggleMode(){
+      this.mode = this.mode === 'free' ? 'timed' : 'free';
+      bMode.textContent = 'Mode: ' + (this.mode === 'free' ? 'FREE (T)' : '60s TIMED (T)');
+      hBest.textContent = getBest(this.mode === 'timed' ? 'duel_timed' : 'duel');
+      this.init(); beep(660, .04);
+    },
     ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); this.spin=0; },
-    input(k){ if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
+    input(k){ if(this.over&&k==='ACTION') return this.init(); if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
     update(dt){
+      if(this.over) return;
+      if(this.mode==='timed'){ this.timeLeft=Math.max(0,this.timeLeft-dt); if(this.timeLeft<=0){ this.over=true; beep(440,.25); return; } }
       const prevPy=this.py;
       if(held.ArrowUp||held.KeyW) this.py=Math.max(0,this.py-320*dt);
       if(held.ArrowDown||held.KeyS) this.py=Math.min(330,this.py+320*dt);
@@ -248,23 +256,26 @@ window.onerror = function(msg) {
       const t=this.by-35; this.ay=Math.max(0,Math.min(330,this.ay+(this.ay<t?220:-220)*dt));
       if(this.bx<=28&&this.bx>=14&&this.by>=this.py&&this.by<=this.py+70){
         const hit=(this.by-(this.py+35))/35;
-        this.vx=Math.abs(this.vx)*1.05;
-        this.vy=hit*260+pVel*0.25;
-        this.spin=pVel*0.45;
-        beep(740,.03);
+        this.vx=Math.abs(this.vx)*1.05; this.vy=hit*260+pVel*0.25; this.spin=pVel*0.45; beep(740,.03);
       }
       if(this.bx>=372&&this.bx<=386&&this.by>=this.ay&&this.by<=this.ay+70){ this.vx=-Math.abs(this.vx)*1.05; this.spin*=0.5; beep(620,.03); }
+      const bk = this.mode === 'timed' ? 'duel_timed' : 'duel';
       if(this.bx<0){ this.cpu++; beep(220,.12); this.ball(1); }
-      if(this.bx>400){ setBest(this.id,++this.score); beep(880,.12); this.ball(-1); }
+      if(this.bx>400){ this.score++; setBest(bk,this.score); beep(880,.12); this.ball(-1); }
     },
-
     render(){
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.fillStyle='#334155'; for(let y=10;y<H;y+=24) cx.fillRect(198,y,4,12);
       cx.fillStyle='#94a3b8'; cx.font='bold 28px monospace'; cx.textAlign='center'; cx.fillText(this.score+'   '+this.cpu,200,42);
+      if(this.mode==='timed'){ cx.fillStyle=this.timeLeft<=10?'#f43f5e':'#38bdf8'; cx.font='bold 14px monospace'; cx.fillText('TIME: '+Math.ceil(this.timeLeft)+'s',200,68); }
       cx.fillStyle='#38bdf8'; cx.fillRect(16,this.py,10,70); cx.fillStyle='#f43f5e'; cx.fillRect(374,this.ay,10,70);
       cx.fillStyle='#f8fafc'; cx.beginPath(); cx.arc(this.bx,this.by,7,0,Math.PI*2); cx.fill();
+      if(this.over){
+        const res = this.score>this.cpu ? 'YOU WIN ('+this.score+'-'+this.cpu+')' : (this.score<this.cpu ? 'CPU WINS ('+this.score+'-'+this.cpu+')' : 'DRAW ('+this.score+'-'+this.cpu+')');
+        overlay(res, 'Press Space or R to Rematch');
+      }
     }
   };
+  bMode.onclick = () => { if(cur && cur.id === 'duel') duel.toggleMode(); };
 
   const defender = {
     id:'defender', px:180, b:[], e:[], dir:1, score:0, over:false, t:0, cd:0,
@@ -443,12 +454,14 @@ window.onerror = function(msg) {
   function openGame(id) {
     const m = META.find(g => g.id === id);
     cur = INST[id]; paused = false; bPause.textContent = 'Pause (P)';
-    hTitle.textContent = m.name.toUpperCase(); kleg.textContent = m.keys; hBest.textContent = getBest(id);
+    hTitle.textContent = m.name.toUpperCase(); kleg.textContent = m.keys;
+    hBest.textContent = getBest(id === 'duel' && duel.mode === 'timed' ? 'duel_timed' : id);
+    bMode.style.display = id === 'duel' ? 'inline-block' : 'none';
     cur.init(); info.style.display = 'none'; lobby.style.display = 'none'; stage.style.display = 'flex'; bLobby.style.display = 'inline-block'; beep(780, 0.05);
   }
   window._open = openGame;
 
-  function showLobby() { cur = null; paused = false; renderLobby(); stage.style.display = 'none'; bLobby.style.display = 'none'; info.style.display = 'block'; lobby.style.display = 'grid'; }
+  function showLobby() { cur = null; paused = false; renderLobby(); stage.style.display = 'none'; bLobby.style.display = 'none'; bMode.style.display = 'none'; info.style.display = 'block'; lobby.style.display = 'grid'; }
   function togglePause() { if (cur) { paused = !paused; bPause.textContent = paused ? 'Resume (P)' : 'Pause (P)'; } }
   function restartGame() { if (cur) { paused = false; bPause.textContent = 'Pause (P)'; cur.init(); } }
   bLobby.onclick = showLobby; bPause.onclick = togglePause; bRestart.onclick = restartGame;
@@ -472,4 +485,5 @@ window.onerror = function(msg) {
 </script>
 </body>
 </html>
+
 
