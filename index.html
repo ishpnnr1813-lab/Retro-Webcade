@@ -233,21 +233,31 @@ window.onerror = function(msg) {
   };
 
   const duel = {
-    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, score:0, cpu:0,
+    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0,
     init(){ this.py=165; this.ay=165; this.score=0; this.cpu=0; this.ball(1); },
-    ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); },
+    ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); this.spin=0; },
     input(k){ if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
     update(dt){
+      const prevPy=this.py;
       if(held.ArrowUp||held.KeyW) this.py=Math.max(0,this.py-320*dt);
       if(held.ArrowDown||held.KeyS) this.py=Math.min(330,this.py+320*dt);
+      const pVel=(this.py-prevPy)/Math.max(dt,0.001);
+      this.vy+=this.spin*dt;
       this.bx+=this.vx*dt; this.by+=this.vy*dt;
-      if(this.by<=8||this.by>=392){ this.vy*=-1; beep(520,.02); }
+      if(this.by<=8||this.by>=392){ this.vy*=-1; this.spin*=-0.5; beep(520,.02); }
       const t=this.by-35; this.ay=Math.max(0,Math.min(330,this.ay+(this.ay<t?220:-220)*dt));
-      if(this.bx<=28&&this.bx>=14&&this.by>=this.py&&this.by<=this.py+70){ this.vx=Math.abs(this.vx)*1.05; beep(740,.03); }
-      if(this.bx>=372&&this.bx<=386&&this.by>=this.ay&&this.by<=this.ay+70){ this.vx=-Math.abs(this.vx)*1.05; beep(620,.03); }
+      if(this.bx<=28&&this.bx>=14&&this.by>=this.py&&this.by<=this.py+70){
+        const hit=(this.by-(this.py+35))/35;
+        this.vx=Math.abs(this.vx)*1.05;
+        this.vy=hit*260+pVel*0.25;
+        this.spin=pVel*0.45;
+        beep(740,.03);
+      }
+      if(this.bx>=372&&this.bx<=386&&this.by>=this.ay&&this.by<=this.ay+70){ this.vx=-Math.abs(this.vx)*1.05; this.spin*=0.5; beep(620,.03); }
       if(this.bx<0){ this.cpu++; beep(220,.12); this.ball(1); }
       if(this.bx>400){ setBest(this.id,++this.score); beep(880,.12); this.ball(-1); }
     },
+
     render(){
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.fillStyle='#334155'; for(let y=10;y<H;y+=24) cx.fillRect(198,y,4,12);
       cx.fillStyle='#94a3b8'; cx.font='bold 28px monospace'; cx.textAlign='center'; cx.fillText(this.score+'   '+this.cpu,200,42);
