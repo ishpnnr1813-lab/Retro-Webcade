@@ -6,7 +6,7 @@ I have made my versions of:
 1. Snake
 2. Tetris
 3. Pong
-4.Space Invaders
+4. Space Invaders
 5. 2048
 6. Minesweepers
 7. Dino run
