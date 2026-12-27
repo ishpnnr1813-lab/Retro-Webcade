@@ -1,4 +1,4 @@
-# Retro 8-in-1 Webcade
+# Retro 11 game Webcade
 
 A fast, ad-free retro game arcade built in pure HTML, CSS, and JavaScript. Playable on desktop keyboards and mobile touchscreens.
 
@@ -9,8 +9,11 @@ I have made my versions of:
 4. Space Invaders
 5. 2048
 6. Minesweepers
-7. Dino run
+7. Dino Run
 8. Block breaker
+9. Flappy Birds
+10. Froggy
+11. Pac-Man
 
 ControlsDesktop: Arrow keys / `WASD` to move, `Space` / `Enter` for Action, `F` / `Shift` to Flag (Minesweeper), `P` to Pause, `R` to Restart, `Esc` for Lobby.
 
