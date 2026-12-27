@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!-- Paste Google Search Console meta tag below -->
-<title>Retro Webcade — 8-in-1 Browser Arcade</title>
+<title>Retro Webcade — 9-in-1 Browser Arcade</title>
 <style>
   :root{--bg:#0f1117;--panel:#181c26;--hover:#222736;--border:#2c3347;--accent:#38bdf8;--accent2:#a855f7;--text:#f1f5f9;--muted:#94a3b8}
   *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -54,11 +54,11 @@
 </header>
 
 <section id="info">
-  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of eight classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press <strong>1–8</strong>) to play; your best scores save automatically in your browser.</p>
+  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of nine classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press <strong>1–9</strong>) to play; your best scores save automatically in your browser.</p>
   <div class="cmds">
-    <div class="pill"><kbd>1</kbd>–<kbd>8</kbd> Quick Launch</div>
+    <div class="pill"><kbd>1</kbd>–<kbd>9</kbd> Quick Launch</div>
     <div class="pill"><kbd>Arrows</kbd> / <kbd>WASD</kbd> Move</div>
-    <div class="pill"><kbd>Space</kbd> / <kbd>Enter</kbd> Jump, Fire, Rotate &amp; Dig</div>
+    <div class="pill"><kbd>Space</kbd> / <kbd>Enter</kbd> Jump, Flap, Fire, Rotate &amp; Dig</div>
     <div class="pill"><kbd>T</kbd> Switch Duel Mode</div>
     <div class="pill"><kbd>F</kbd> / <kbd>Shift</kbd> Flag Mine</div>
     <div class="pill"><kbd>P</kbd> Pause</div>
@@ -87,7 +87,7 @@
   <div class="tpad">
     <div></div><button class="tbtn" data-d="UP">▲</button><div></div>
     <button class="tbtn" data-d="LEFT">◀</button><button class="tbtn" data-d="DOWN">▼</button><button class="tbtn" data-d="RIGHT">▶</button>
-    <button class="tbtn tact" data-d="ACTION">ACTION / JUMP / ROTATE / FIRE (SPACE)</button>
+    <button class="tbtn tact" data-d="ACTION">ACTION / JUMP / FLAP / ROTATE / FIRE (SPACE)</button>
   </div>
 </section>
 
@@ -127,14 +127,15 @@
     { id:'merge', icon:'🔢', name:'Tile Merge', desc:'Slide and combine matching numbers to build the 2048 tile.', keys:'Arrows / WASD: Slide Tiles' },
     { id:'mines', icon:'💣', name:'Mine Grid', desc:'Use number clues to clear every safe square on the board.', keys:'Arrows: Move • Space: Dig • F/Shift: Flag' },
     { id:'breaker', icon:'🧨', name:'Block Breaker', desc:'Clear every brick on the wall using pure paddle control.', keys:'←/→ or A/D: Move • Space: Launch' },
-    { id:'dino', icon:'🦖', name:'Dino Run', desc:'Sprint across the desert and leap over cacti and flyers.', keys:'Space / ↑ / Tap: Jump • ↓: Duck' }
+    { id:'dino', icon:'🦖', name:'Dino Run', desc:'Sprint across the desert and leap over cacti and flyers.', keys:'Space / ↑ / Tap: Jump • ↓: Duck' },
+    { id:'hopper', icon:'🐦', name:'Flappy Hopper', desc:'Tap or press Space to thread through narrow pipe gaps.', keys:'Space / ↑ / Tap: Flap' }
   ];
 
   window.addEventListener('keydown', e => {
     const c = e.code;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c)) e.preventDefault();
     held[c] = true;
-    if (!cur) { if (/^Digit[1-8]$/.test(c)) openGame(META[Number(c[5]) - 1].id); return; }
+    if (!cur) { if (/^Digit[1-9]$/.test(c)) openGame(META[Number(c[5]) - 1].id); return; }
     if (c === 'Escape') return showLobby();
     if (c === 'KeyP') return togglePause();
     if (c === 'KeyR') return restartGame();
@@ -148,7 +149,7 @@
   cv.addEventListener('pointerdown', e => {
     if (!cur || paused) return;
     if (cur.over || cur.win) { restartGame(); beep(740, 0.04); return; }
-    if (cur.id === 'dino' || cur.id === 'breaker') cur.input('ACTION');
+    if (cur.id === 'dino' || cur.id === 'breaker' || cur.id === 'hopper') cur.input('ACTION');
     else if (cur.id === 'mines') {
       const r = cv.getBoundingClientRect();
       mines.cx = Math.min(9, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * 10)));
@@ -459,7 +460,39 @@
     }
   };
 
-  const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino };
+  const hopper = {
+    id:'hopper', y:180, vy:0, pipes:[], score:0, go:false, over:false, t:0,
+    init(){ this.y=180; this.vy=0; this.pipes=[]; this.score=0; this.go=false; this.over=false; this.t=0; },
+    flap(){ if(this.over) return this.init(); this.go=true; this.vy=-310; beep(680,.04); },
+    input(k){ if(k==='ACTION'||k==='UP') this.flap(); },
+    update(dt){
+      if(!this.go||this.over) return;
+      this.vy+=880*dt; this.y+=this.vy*dt;
+      if((this.t+=dt)>=1.55){ this.t=0; this.pipes.push({x:420,gy:75+Math.random()*175,gh:112,sc:false}); }
+      for(const p of this.pipes){
+        p.x-=165*dt;
+        if(!p.sc&&p.x+26<95){ p.sc=true; setBest(this.id,++this.score); beep(880,.05); }
+        if(105>p.x&&85<p.x+52&&(this.y-10<p.gy||this.y+10>p.gy+p.gh)){ this.over=true; beep(180,.2); }
+      }
+      this.pipes=this.pipes.filter(p=>p.x>-60);
+      if(this.y<10||this.y>378){ this.over=true; beep(180,.2); }
+    },
+    render(){
+      cx.fillStyle='#0f172a'; cx.fillRect(0,0,W,H);
+      cx.fillStyle='#1e293b'; cx.fillRect(0,386,W,14);
+      for(const p of this.pipes){
+        cx.fillStyle='#22c55e'; cx.fillRect(p.x,0,52,p.gy); cx.fillRect(p.x,p.gy+p.gh,52,386-(p.gy+p.gh));
+        cx.fillStyle='#4ade80'; cx.fillRect(p.x-3,p.gy-12,58,12); cx.fillRect(p.x-3,p.gy+p.gh,58,12);
+      }
+      cx.fillStyle='#facc15'; cx.beginPath(); cx.arc(95,this.y,12,0,Math.PI*2); cx.fill();
+      cx.fillStyle='#f97316'; cx.fillRect(104,this.y-3,8,6);
+      cx.fillStyle='#0f172a'; cx.beginPath(); cx.arc(99,this.y-4,2.5,0,Math.PI*2); cx.fill();
+      if(!this.go&&!this.over){ cx.fillStyle='#f8fafc'; cx.font='bold 17px sans-serif'; cx.textAlign='center'; cx.fillText('Press Space or Tap to Flap',200,130); }
+      if(this.over) overlay('CRASHED!','Press Space, R, or Click Below');
+    }
+  };
+
+  const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper };
 
   function renderLobby() {
     lobby.innerHTML = META.map((g, i) => '<div class="card" onclick="window._open(\'' + g.id + '\')"><div><div class="ctop"><span style="font-size:28px">' + g.icon + '</span><span class="ckey">KEY ' + (i + 1) + '</span></div><h3>' + g.name + '</h3><p>' + g.desc + '</p></div><div class="cbest">BEST: ' + getBest(g.id) + '</div></div>').join('');
@@ -499,6 +532,5 @@
 </script>
 </body>
 </html>
-
 
 
