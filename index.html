@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!-- Paste Google Search Console meta tag below -->
-<title>Retro 8-in-1 Web Arcade</title>
+<title>Retro Webcade — 8-in-1 Browser Arcade</title>
 <style>
   :root{--bg:#0f1117;--panel:#181c26;--hover:#222736;--border:#2c3347;--accent:#38bdf8;--accent2:#a855f7;--text:#f1f5f9;--muted:#94a3b8}
   *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -46,7 +46,7 @@
 </head>
 <body>
 <header>
-  <div class="logo">RETRO 8-IN-1 ARCADE</div>
+  <div class="logo">RETRO WEBCADE</div>
   <div style="display:flex;gap:8px">
     <button class="btn" id="btn-sound">Sound: ON</button>
     <button class="btn btn-primary" id="btn-lobby" style="display:none">All Games (Esc)</button>
@@ -54,12 +54,12 @@
 </header>
 
 <section id="info">
-  <p>Welcome to the <strong>Retro 8-in-1 Web Arcade</strong> — a fast, ad-free collection of eight classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press <strong>1–8</strong>) to play; your best scores save automatically in your browser.</p>
+  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of eight classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press <strong>1–8</strong>) to play; your best scores save automatically in your browser.</p>
   <div class="cmds">
     <div class="pill"><kbd>1</kbd>–<kbd>8</kbd> Quick Launch</div>
     <div class="pill"><kbd>Arrows</kbd> / <kbd>WASD</kbd> Move</div>
     <div class="pill"><kbd>Space</kbd> / <kbd>Enter</kbd> Jump, Fire, Rotate &amp; Dig</div>
-    <div class="pill"><kbd>T</kbd> Toggle Timed/Free (Duel)</div>
+    <div class="pill"><kbd>T</kbd> Switch Duel Mode</div>
     <div class="pill"><kbd>F</kbd> / <kbd>Shift</kbd> Flag Mine</div>
     <div class="pill"><kbd>P</kbd> Pause</div>
     <div class="pill"><kbd>R</kbd> Restart</div>
@@ -122,7 +122,7 @@
   const META = [
     { id:'serpent', icon:'🐍', name:'Serpent', desc:'Collect energy orbs and grow without hitting walls or your tail.', keys:'Arrows / WASD • P: Pause • R: Restart' },
     { id:'stack', icon:'🧱', name:'Block Stack', desc:'Rotate and drop falling shapes to clear full horizontal rows.', keys:'←/→ Move • ↑/Space Rotate • ↓ Drop' },
-    { id:'duel', icon:'🏓', name:'Paddle Duel', desc:'Spin-shot rally duel vs CPU. Press T for 60s Timed or Free mode.', keys:'↑/↓ Move • T: Timed/Free Mode' },
+    { id:'duel', icon:'🏓', name:'Paddle Duel', desc:'Spin-shot rally duel vs CPU. Press T for Free, 60s Timed, or First to 5.', keys:'↑/↓ Move • T: Cycle Mode' },
     { id:'defender', icon:'👾', name:'Star Defender', desc:'Blast descending alien squadrons before they reach orbit.', keys:'←/→ Move • Space/Enter: Fire' },
     { id:'merge', icon:'🔢', name:'Tile Merge', desc:'Slide and combine matching numbers to build the 2048 tile.', keys:'Arrows / WASD: Slide Tiles' },
     { id:'mines', icon:'💣', name:'Mine Grid', desc:'Use number clues to clear every safe square on the board.', keys:'Arrows: Move • Space: Dig • F/Shift: Flag' },
@@ -233,12 +233,15 @@
   };
 
   const duel = {
-    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0, mode:'free', timeLeft:60, over:false,
+    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0, modes:['free','timed','first5'], mIdx:0, timeLeft:60, over:false,
+    get mode(){ return this.modes[this.mIdx]; },
+    bestKey(){ return this.mode==='free' ? 'duel' : 'duel_' + this.mode; },
     init(){ this.py=165; this.ay=165; this.score=0; this.cpu=0; this.timeLeft=60; this.over=false; this.ball(1); },
     toggleMode(){
-      this.mode = this.mode === 'free' ? 'timed' : 'free';
-      bMode.textContent = 'Mode: ' + (this.mode === 'free' ? 'FREE (T)' : '60s TIMED (T)');
-      hBest.textContent = getBest(this.mode === 'timed' ? 'duel_timed' : 'duel');
+      this.mIdx = (this.mIdx + 1) % this.modes.length;
+      const labels = { free:'Mode: FREE (T)', timed:'Mode: 60s TIMED (T)', first5:'Mode: FIRST TO 5 (T)' };
+      bMode.textContent = labels[this.mode];
+      hBest.textContent = getBest(this.bestKey());
       this.init(); beep(660, .04);
     },
     ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); this.spin=0; },
@@ -259,14 +262,22 @@
         this.vx=Math.abs(this.vx)*1.05; this.vy=hit*260+pVel*0.25; this.spin=pVel*0.45; beep(740,.03);
       }
       if(this.bx>=372&&this.bx<=386&&this.by>=this.ay&&this.by<=this.ay+70){ this.vx=-Math.abs(this.vx)*1.05; this.spin*=0.5; beep(620,.03); }
-      const bk = this.mode === 'timed' ? 'duel_timed' : 'duel';
-      if(this.bx<0){ this.cpu++; beep(220,.12); this.ball(1); }
-      if(this.bx>400){ this.score++; setBest(bk,this.score); beep(880,.12); this.ball(-1); }
+      if(this.bx<0){
+        this.cpu++; beep(220,.12);
+        if(this.mode==='first5'&&this.cpu>=5){ this.over=true; return; }
+        this.ball(1);
+      }
+      if(this.bx>400){
+        this.score++; setBest(this.bestKey(),this.score); beep(880,.12);
+        if(this.mode==='first5'&&this.score>=5){ this.over=true; return; }
+        this.ball(-1);
+      }
     },
     render(){
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.fillStyle='#334155'; for(let y=10;y<H;y+=24) cx.fillRect(198,y,4,12);
       cx.fillStyle='#94a3b8'; cx.font='bold 28px monospace'; cx.textAlign='center'; cx.fillText(this.score+'   '+this.cpu,200,42);
       if(this.mode==='timed'){ cx.fillStyle=this.timeLeft<=10?'#f43f5e':'#38bdf8'; cx.font='bold 14px monospace'; cx.fillText('TIME: '+Math.ceil(this.timeLeft)+'s',200,68); }
+      if(this.mode==='first5'){ cx.fillStyle='#a855f7'; cx.font='bold 13px monospace'; cx.fillText('FIRST TO 5',200,68); }
       cx.fillStyle='#38bdf8'; cx.fillRect(16,this.py,10,70); cx.fillStyle='#f43f5e'; cx.fillRect(374,this.ay,10,70);
       cx.fillStyle='#f8fafc'; cx.beginPath(); cx.arc(this.bx,this.by,7,0,Math.PI*2); cx.fill();
       if(this.over){
@@ -455,7 +466,7 @@
     const m = META.find(g => g.id === id);
     cur = INST[id]; paused = false; bPause.textContent = 'Pause (P)';
     hTitle.textContent = m.name.toUpperCase(); kleg.textContent = m.keys;
-    hBest.textContent = getBest(id === 'duel' && duel.mode === 'timed' ? 'duel_timed' : id);
+    hBest.textContent = getBest(id === 'duel' ? duel.bestKey() : id);
     bMode.style.display = id === 'duel' ? 'inline-block' : 'none';
     cur.init(); info.style.display = 'none'; lobby.style.display = 'none'; stage.style.display = 'flex'; bLobby.style.display = 'inline-block'; beep(780, 0.05);
   }
