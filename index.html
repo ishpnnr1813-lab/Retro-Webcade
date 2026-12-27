@@ -147,6 +147,7 @@
 
   cv.addEventListener('pointerdown', e => {
     if (!cur || paused) return;
+    if (cur.over || cur.win) { restartGame(); beep(740, 0.04); return; }
     if (cur.id === 'dino' || cur.id === 'breaker') cur.input('ACTION');
     else if (cur.id === 'mines') {
       const r = cv.getBoundingClientRect();
@@ -157,18 +158,20 @@
   });
   document.querySelectorAll('[data-d]').forEach(b => b.addEventListener('pointerdown', e => { e.preventDefault(); if (cur && !paused) cur.input(b.dataset.d); }));
 
-  function overlay(t, s) {
-    cx.fillStyle = 'rgba(15,17,23,.85)'; cx.fillRect(40, 145, 320, 110);
-    cx.strokeStyle = '#38bdf8'; cx.lineWidth = 2; cx.strokeRect(40, 145, 320, 110);
-    cx.fillStyle = '#f8fafc'; cx.font = 'bold 24px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, 200, 185);
-    cx.fillStyle = '#94a3b8'; cx.font = '14px sans-serif'; cx.fillText(s, 200, 222);
-  }
-
   function box(x, y, w, h, r) {
     cx.beginPath(); cx.moveTo(x + r, y); cx.lineTo(x + w - r, y); cx.quadraticCurveTo(x + w, y, x + w, y + r);
     cx.lineTo(x + w, y + h - r); cx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
     cx.lineTo(x + r, y + h); cx.quadraticCurveTo(x, y + h, x, y + h - r);
     cx.lineTo(x, y + r); cx.quadraticCurveTo(x, y, x + r, y); cx.closePath(); cx.fill();
+  }
+
+  function overlay(t, s, btnLabel) {
+    cx.fillStyle = 'rgba(15,17,23,.88)'; cx.fillRect(36, 130, 328, 140);
+    cx.strokeStyle = '#38bdf8'; cx.lineWidth = 2; cx.strokeRect(36, 130, 328, 140);
+    cx.fillStyle = '#f8fafc'; cx.font = 'bold 23px sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.fillText(t, 200, 165);
+    cx.fillStyle = '#94a3b8'; cx.font = '13px sans-serif'; cx.fillText(s, 200, 195);
+    cx.fillStyle = '#0284c7'; box(120, 216, 160, 36, 9);
+    cx.fillStyle = '#ffffff'; cx.font = 'bold 14px sans-serif'; cx.fillText(btnLabel || 'PLAY AGAIN', 200, 234);
   }
 
   const serpent = {
@@ -193,7 +196,7 @@
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H);
       cx.fillStyle='#f43f5e'; cx.beginPath(); cx.arc(this.food.x*20+10,this.food.y*20+10,7,0,Math.PI*2); cx.fill();
       this.body.forEach((s,i)=>{ cx.fillStyle=i===0?'#38bdf8':'#0284c7'; cx.fillRect(s.x*20+1,s.y*20+1,18,18); });
-      if(this.over) overlay('GAME OVER','Press Space or R to Restart');
+      if(this.over) overlay('GAME OVER','Press Space, R, or Click Below');
     }
   };
 
@@ -228,7 +231,7 @@
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.strokeStyle='#334155'; cx.strokeRect(99,0,202,400);
       this.grid.forEach((r,ri)=>r.forEach((c,ci)=>{ if(c){ cx.fillStyle=c; cx.fillRect(100+ci*20+1,ri*20+1,18,18); } }));
       if(this.p){ cx.fillStyle=this.p.c; this.p.m.forEach((r,ri)=>r.forEach((v,ci)=>{ if(v) cx.fillRect(100+(this.x+ci)*20+1,(this.y+ri)*20+1,18,18); })); }
-      if(this.over) overlay('GAME OVER','Press Space or R to Restart');
+      if(this.over) overlay('GAME OVER','Press Space, R, or Click Below');
     }
   };
 
@@ -282,7 +285,7 @@
       cx.fillStyle='#f8fafc'; cx.beginPath(); cx.arc(this.bx,this.by,7,0,Math.PI*2); cx.fill();
       if(this.over){
         const res = this.score>this.cpu ? 'YOU WIN ('+this.score+'-'+this.cpu+')' : (this.score<this.cpu ? 'CPU WINS ('+this.score+'-'+this.cpu+')' : 'DRAW ('+this.score+'-'+this.cpu+')');
-        overlay(res, 'Press Space or R to Rematch');
+        overlay(res, 'Press Space, R, or Click Below', 'REMATCH');
       }
     }
   };
@@ -314,7 +317,7 @@
       this.e.forEach(x=>{ if(x.ok){ cx.fillStyle=x.c; cx.fillRect(x.x+4,x.y,20,6); cx.fillRect(x.x,x.y+6,28,8); cx.fillRect(x.x+4,x.y+14,6,4); cx.fillRect(x.x+18,x.y+14,6,4); } });
       cx.fillStyle='#facc15'; this.b.forEach(x=>cx.fillRect(x.x-2,x.y,4,12));
       cx.fillStyle='#38bdf8'; cx.fillRect(this.px+15,368,6,8); cx.fillRect(this.px,376,36,12);
-      if(this.over) overlay('INVADED!','Press Space or R to Restart');
+      if(this.over) overlay('INVADED!','Press Space, R, or Click Below');
     }
   };
 
@@ -387,8 +390,8 @@
         }
         if(r===this.cy&&c===this.cx){ cx.strokeStyle='#38bdf8'; cx.lineWidth=3; cx.strokeRect(x+1,y+1,34,34); }
       }
-      if(this.over) overlay('BOOM!','Press Space or R to Restart');
-      if(this.win) overlay('CLEARED!','Press Space or R to Play Again');
+      if(this.over) overlay('BOOM!','Press Space, R, or Click Below');
+      if(this.win) overlay('CLEARED!','Press Space, R, or Click Below');
     }
   };
 
@@ -416,7 +419,7 @@
       this.br.forEach(b=>{ if(b.ok){ cx.fillStyle=b.c; box(b.x,b.y,b.w,b.h,4); } });
       cx.fillStyle='#38bdf8'; box(this.px,376,80,10,5); cx.fillStyle='#f8fafc'; cx.beginPath(); cx.arc(this.bx,this.by,7,0,Math.PI*2); cx.fill();
       if(!this.live&&!this.over){ cx.fillStyle='#94a3b8'; cx.font='bold 14px sans-serif'; cx.textAlign='center'; cx.fillText('Press Space to Launch',200,235); }
-      if(this.over) overlay('GAME OVER','Press Space or R to Restart');
+      if(this.over) overlay('GAME OVER','Press Space, R, or Click Below');
     }
   };
 
@@ -452,7 +455,7 @@
         if(o.t==='c'){ cx.fillStyle='#f43f5e'; cx.fillRect(o.x+4,o.y,o.w-8,o.h); cx.fillRect(o.x,o.y+8,o.w,6); }
         else{ cx.fillStyle='#fb923c'; cx.fillRect(o.x+4,o.y+6,20,6); cx.fillRect(o.x+8,st?o.y:o.y+10,10,6); }
       }
-      if(this.over) overlay('CRASHED!','Press Space or R to Restart');
+      if(this.over) overlay('CRASHED!','Press Space, R, or Click Below');
     }
   };
 
@@ -488,7 +491,7 @@
   let last = performance.now();
   function loop(now) {
     const dt = Math.min(0.1, (now - last) / 1000); last = now;
-    if (cur) { if (!paused) cur.update(dt); cur.render(); hScore.textContent = cur.score; if (paused) overlay('PAUSED', 'Press P to Resume'); }
+    if (cur) { if (!paused) cur.update(dt); cur.render(); hScore.textContent = cur.score; if (paused) overlay('PAUSED', 'Press P to Resume', 'RESUME'); }
     requestAnimationFrame(loop);
   }
   renderLobby(); requestAnimationFrame(loop);
@@ -496,5 +499,6 @@
 </script>
 </body>
 </html>
+
 
 
