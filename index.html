@@ -97,6 +97,9 @@
 </footer>
 
 <script>
+window.onerror = function(msg) {
+  document.getElementById('lobby').innerHTML = '<div style="color:#f43f5e;padding:16px">Error: ' + msg + '</div>';
+};
 (() => {
   const cv = document.getElementById('game'), cx = cv.getContext('2d'), W = 400, H = 400;
   const info = document.getElementById('info'), lobby = document.getElementById('lobby'), stage = document.getElementById('stage');
@@ -181,7 +184,6 @@
     cx.fillStyle = '#ffffff'; cx.font = 'bold 14px sans-serif'; cx.fillText(btnLabel || 'PLAY AGAIN', 200, 234);
   }
 
-  // 1. SERPENT
   const serpent = {
     id:'serpent', body:[], dir:{x:1,y:0}, next:{x:1,y:0}, food:{x:10,y:10}, score:0, over:false, t:0,
     init(){ this.body=[{x:10,y:10},{x:9,y:10},{x:8,y:10}]; this.dir={x:1,y:0}; this.next={x:1,y:0}; this.score=0; this.over=false; this.t=0; this.spawn(); },
@@ -208,7 +210,6 @@
     }
   };
 
-  // 2. BLOCK STACK
   const SH = [{m:[[1,1,1,1]],c:'#38bdf8'},{m:[[1,1],[1,1]],c:'#facc15'},{m:[[0,1,0],[1,1,1]],c:'#a855f7'},{m:[[1,0,0],[1,1,1]],c:'#3b82f6'},{m:[[0,0,1],[1,1,1]],c:'#fb923c'},{m:[[1,1,0],[0,1,1]],c:'#4ade80'},{m:[[0,1,1],[1,1,0]],c:'#f43f5e'}];
   const stack = {
     id:'stack', grid:[], p:null, x:3, y:0, score:0, over:false, t:0,
@@ -244,7 +245,6 @@
     }
   };
 
-  // 3. PADDLE DUEL
   const duel = {
     id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0, modes:['free','timed','first5'], mIdx:0, timeLeft:60, over:false,
     get mode(){ return this.modes[this.mIdx]; },
@@ -301,7 +301,6 @@
   };
   bMode.onclick = () => { if(cur && cur.id === 'duel') duel.toggleMode(); };
 
-  // 4. STAR DEFENDER
   const defender = {
     id:'defender', px:180, b:[], e:[], dir:1, score:0, over:false, t:0, cd:0,
     init(){ this.px=180; this.b=[]; this.dir=1; this.score=0; this.over=false; this.cd=0; this.wave(); },
@@ -332,7 +331,6 @@
     }
   };
 
-  // 5. TILE MERGE
   const merge = {
     id:'merge', b:[], score:0,
     init(){ this.b=Array.from({length:4},()=>Array(4).fill(0)); this.score=0; this.add(); this.add(); },
@@ -361,7 +359,6 @@
     }
   };
 
-  // 6. MINE GRID
   const mines = {
     id:'mines', cx:0, cy:0, g:[], score:0, over:false, win:false,
     init(){
@@ -408,7 +405,6 @@
     }
   };
 
-  // 7. BLOCK BREAKER
   const breaker = {
     id:'breaker', px:160, bx:200, by:366, vx:200, vy:-245, br:[], score:0, lives:3, live:false, over:false,
     init(){ this.px=160; this.score=0; this.lives=3; this.over=false; this.reset(); this.wall(); },
@@ -437,7 +433,6 @@
     }
   };
 
-  // 8. DINO RUN
   const dino = {
     id:'dino', y:330, vy:0, duck:false, obs:[], spd:245, score:0, dist:0, over:false, st:1, leg:0,
     init(){ this.y=330; this.vy=0; this.duck=false; this.obs=[]; this.spd=245; this.score=0; this.dist=0; this.over=false; this.st=1; },
@@ -474,7 +469,6 @@
     }
   };
 
-  // 9. FLAPPY HOPPER
   const hopper = {
     id:'hopper', y:180, vy:0, pipes:[], score:0, go:false, over:false, t:0,
     init(){ this.y=180; this.vy=0; this.pipes=[]; this.score=0; this.go=false; this.over=false; this.t=0; },
@@ -493,42 +487,31 @@
       if(this.y<10||this.y>378){ this.over=true; beep(180,.2); }
     },
     render(){
-      cx.fillStyle='#0f172a'; cx.fillRect(0,0,W,H);
-      cx.fillStyle='#1e293b'; cx.fillRect(0,386,W,14);
+      cx.fillStyle='#0f172a'; cx.fillRect(0,0,W,H); cx.fillStyle='#1e293b'; cx.fillRect(0,386,W,14);
       for(const p of this.pipes){
         cx.fillStyle='#22c55e'; cx.fillRect(p.x,0,52,p.gy); cx.fillRect(p.x,p.gy+p.gh,52,386-(p.gy+p.gh));
         cx.fillStyle='#4ade80'; cx.fillRect(p.x-3,p.gy-12,58,12); cx.fillRect(p.x-3,p.gy+p.gh,58,12);
       }
       cx.fillStyle='#facc15'; cx.beginPath(); cx.arc(95,this.y,12,0,Math.PI*2); cx.fill();
-      cx.fillStyle='#f97316'; cx.fillRect(104,this.y-3,8,6);
-      cx.fillStyle='#0f172a'; cx.beginPath(); cx.arc(99,this.y-4,2.5,0,Math.PI*2); cx.fill();
+      cx.fillStyle='#f97316'; cx.fillRect(104,this.y-3,8,6); cx.fillStyle='#0f172a'; cx.beginPath(); cx.arc(99,this.y-4,2.5,0,Math.PI*2); cx.fill();
       if(!this.go&&!this.over){ cx.fillStyle='#f8fafc'; cx.font='bold 17px sans-serif'; cx.textAlign='center'; cx.fillText('Press Space or Tap to Flap',200,130); }
       if(this.over) overlay('CRASHED!','Press Space, R, or Click Below');
     }
   };
 
-  // 10. ROAD HOPPER (FROGGER-STYLE)
   const road = {
     id:'road', fx:184, fy:360, lanes:[], homes:[], score:0, lives:3, over:false,
     init(){
-      this.score=0; this.lives=3; this.over=false; this.homes=[false,false,false,false,false];
-      this.resetFrog();
+      this.score=0; this.lives=3; this.over=false; this.homes=[false,false,false,false,false]; this.resetFrog();
       this.lanes=[
-        {r:1,y:40,spd:75,w:95,items:[20,170,310]},
-        {r:1,y:80,spd:-95,w:80,items:[40,210,360]},
-        {r:1,y:120,spd:65,w:105,items:[10,190]},
-        {r:1,y:160,spd:-80,w:85,items:[60,230,380]},
-        {r:0,y:240,spd:120,w:46,c:'#f43f5e',items:[30,180,330]},
-        {r:0,y:280,spd:-155,w:38,c:'#fb923c',items:[50,220]},
+        {r:1,y:40,spd:75,w:95,items:[20,170,310]},{r:1,y:80,spd:-95,w:80,items:[40,210,360]},
+        {r:1,y:120,spd:65,w:105,items:[10,190]},{r:1,y:160,spd:-80,w:85,items:[60,230,380]},
+        {r:0,y:240,spd:120,w:46,c:'#f43f5e',items:[30,180,330]},{r:0,y:280,spd:-155,w:38,c:'#fb923c',items:[50,220]},
         {r:0,y:320,spd:105,w:56,c:'#facc15',items:[10,150,290]}
       ];
     },
     resetFrog(){ this.fx=184; this.fy=360; },
-    die(){
-      beep(180,.2);
-      if(--this.lives<=0) this.over=true;
-      else this.resetFrog();
-    },
+    die(){ beep(180,.2); if(--this.lives<=0) this.over=true; else this.resetFrog(); },
     input(k){
       if(this.over&&k==='ACTION') return this.init();
       if(this.over) return;
@@ -564,76 +547,39 @@
       if(this.fy>=40&&this.fy<=160&&(!onLog||this.fx<0||this.fx>368)) this.die();
     },
     render(){
-      cx.fillStyle='#111827'; cx.fillRect(0,0,W,H);
-      cx.fillStyle='#0c4a6e'; cx.fillRect(0,40,W,160);
-      cx.fillStyle='#1e293b'; cx.fillRect(0,200,W,40); cx.fillRect(0,360,W,40);
-      cx.fillStyle='#064e3b'; cx.fillRect(0,0,W,40);
-      for(let i=0;i<5;i++){
-        cx.fillStyle=this.homes[i]?'#4ade80':'#022c22';
-        box(i*80+14,6,52,28,6);
-      }
-      for(const ln of this.lanes){
-        for(const x of ln.items){
-          cx.fillStyle=ln.r?'#92400e':ln.c;
-          box(x,ln.y+5,ln.w,30,ln.r?6:4);
-        }
-      }
+      cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.fillStyle='#0c4a6e'; cx.fillRect(0,40,W,160);
+      cx.fillStyle='#1e293b'; cx.fillRect(0,200,W,40); cx.fillRect(0,360,W,40); cx.fillStyle='#064e3b'; cx.fillRect(0,0,W,40);
+      for(let i=0;i<5;i++){ cx.fillStyle=this.homes[i]?'#4ade80':'#022c22'; box(i*80+14,6,52,28,6); }
+      for(const ln of this.lanes) for(const x of ln.items){ cx.fillStyle=ln.r?'#92400e':ln.c; box(x,ln.y+5,ln.w,30,ln.r?6:4); }
       cx.fillStyle='#4ade80'; box(this.fx+4,this.fy+6,24,28,7);
       cx.fillStyle='#0f172a'; cx.fillRect(this.fx+9,this.fy+10,4,4); cx.fillRect(this.fx+19,this.fy+10,4,4);
-      cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left';
-      cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,386);
+      cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left'; cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,386);
       if(this.over) overlay('SQUASHED!','Press Space, R, or Click Below');
     }
   };
 
-  // 11. MAZE CHOMPER (PAC-MAN-STYLE)
-  const MAZE_T = [
-    '####################',
-    '#o........#.......o#',
-    '#.###.###.#.###.##.#',
-    '#..................#',
-    '#.###.#.#####.#.##.#',
-    '#.....#...#...#....#',
-    '#####.### # ###.####',
-    '    #.#   G   #.#   ',
-    '#####.# ##-## #.####',
-    '     .  #GGG#  .    ',
-    '#####.# ##### #.####',
-'    #.#       #.#   ',
-'#####.# ##### #.####',
-'#.........#........#',
-'#.###.###.#.###.##.#',
-'#o..#.....P.....#..#',
-'###.#.#.#####.#.#.##',
-'#.....#...#...#....#',
-'#.#######.#.######.#',
-'####################'
-];
-const chomper = {
-id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
-init(){
-this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0;
-this.loadMap();
-},
+  const MAZE = [
+    '####################','#o........#.......o#','#.###.###.#.###.##.#','#..................#',
+    '#.###.#.#####.#.##.#','#.....#...#...#....#','#####.### # ###.####','    #.#   G   #.#   ',
+    '#####.# ##-## #.####','     .  #GGG#  .    ','#####.# ##### #.####','    #.#       #.#   ',
+    '#####.# ##### #.####','#.........#........#','#.###.###.#.###.##.#','#o..#.....P.....#..#',
+    '###.#.#.#####.#.#.##','#.....#...#...#....#','#.#######.#.######.#','####################'
+  ];
+  const chomper = {
+    id:'chomper', map:[], px:10
+, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
+init(){ this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0; this.loadMap(); },
 loadMap(){
 this.ghosts=[]; const gCols=['#f43f5e','#38bdf8','#fb923c','#f472b6']; let gi=0;
-this.map=MAZE_T.map((row,r)=>row.split('').map((ch,c)=>{
+this.map=MAZE.map((row,r)=>row.split('').map((ch,c)=>{
 if(ch==='P'){ this.px=c; this.py=r; return ' '; }
 if(ch==='G'){ this.ghosts.push({x:c,y:r,hx:c,hy:r,dx:0,dy:-1,c:gCols[gi++%4]}); return ' '; }
 return ch;
 }));
 this.dir={x:0,y:0}; this.next={x:0,y:0};
 },
-resetPos(){
-this.px=10; this.py=15; this.dir={x:0,y:0}; this.next={x:0,y:0};
-this.ghosts.forEach(g=>{ g.x=g.hx; g.y=g.hy; g.dx=0; g.dy=-1; });
-},
-canWalk(x,y){
-const wx=(x+20)%20;
-if(y<0||y>=20) return false;
-const t=this.map[y][wx];
-return t!=='#'&&t!=='-';
-},
+resetPos(){ this.px=10; this.py=15; this.dir={x:0,y:0}; this.next={x:0,y:0}; this.ghosts.forEach(g=>{ g.x=g.hx; g.y=g.hy; g.dx=0; g.dy=-1; }); },
+canWalk(x,y){ const wx=(x+20)%20; if(y<0||y>=20) return false; const t=this.map[y][wx]; return t!=='#'&&t!=='-'; },
 input(k){
 if(this.over&&k==='ACTION') return this.init();
 if(k==='UP') this.next={x:0,y:-1};
@@ -648,8 +594,7 @@ if((this.t+=dt)>=0.14){
 this.t=0;
 if(this.canWalk(this.px+this.next.x,this.py+this.next.y)) this.dir=this.next;
 if(this.canWalk(this.px+this.dir.x,this.py+this.dir.y)){
-this.px=(this.px+this.dir.x+20)%20;
-this.py+=this.dir.y;
+this.px=(this.px+this.dir.x+20)%20; this.py+=this.dir.y;
 const tile=this.map[this.py][this.px];
 if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=10; setBest(this.id,this.score); beep(760,.02); }
 if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=50; setBest(this.id,this.score); this.fright=7; beep(920,.07); }
@@ -657,8 +602,7 @@ if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=300; setBest(thi
 }
 }
 if((this.gt+=dt)>=(this.fright>0?0.24:0.18)){
-this.gt=0;
-const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+this.gt=0; const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
 for(const g of this.ghosts){
 const opts=dirs.filter(d=>!(d.x===-g.dx&&d.y===-g.dy)&&this.canWalk(g.x+d.x,g.y+d.y));
 const pool=opts.length?opts:dirs.filter(d=>this.canWalk(g.x+d.x,g.y+d.y));
@@ -669,8 +613,7 @@ const db=Math.hypot(((g.x+b.x+20)%20)-this.px,(g.y+b.y)-this.py);
 return this.fright>0 ? db-da : da-db;
 });
 const pick=Math.random()<0.75?pool [0]:pool[Math.floor(Math.random()pool.length)];
-g.dx=pick.x; g.dy=pick.y;
-g.x=(g.x+g.dx+20)%20; g.y+=g.dy;
+g.dx=pick.x; g.dy=pick.y; g.x=(g.x+g.dx+20)%20; g.y+=g.dy;
 }
 }
 }
@@ -690,21 +633,17 @@ else if(v==='-'){ cx.fillStyle='#64748b'; cx.fillRect(c20,r20+8,20,4); }
 else if(v==='.'){ cx.fillStyle='#fde68a'; cx.beginPath(); cx.arc(c20+10,r20+10,2.5,0,Math.PI2); cx.fill(); }
 else if(v==='o'){ cx.fillStyle='#facc15'; cx.beginPath(); cx.arc(c20+10,r20+10,6,0,Math.PI2); cx.fill(); }
 }
-// Player
 cx.fillStyle='#facc15'; cx.beginPath();
 const ang=Math.atan2(this.dir.y,this.dir.x)||0;
 const mouth=Math.floor(performance.now()/120)%2===0?0.25:0.05;
 cx.moveTo(this.px20+10,this.py20+10);
 cx.arc(this.px20+10,this.py20+10,8,ang+mouthMath.PI,ang+(2-mouth)Math.PI);
 cx.closePath(); cx.fill();
-// Ghosts
 for(const g of this.ghosts){
-cx.fillStyle=this.fright>0?'#3b82f6':g.c;
-box(g.x20+2,g.y20+2,16,16,6);
+cx.fillStyle=this.fright>0?'#3b82f6':g.c; box(g.x20+2,g.y20+2,16,16,6);
 cx.fillStyle='#ffffff'; cx.fillRect(g.x20+5,g.y20+6,3,3); cx.fillRect(g.x20+12,g.y*20+6,3,3);
 }
-cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left';
-cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,395);
+cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left'; cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,395);
 if(this.over) overlay('CAUGHT!','Press Space, R, or Click Below');
 }
 };
@@ -732,16 +671,17 @@ if (d && typeof d.count === 'number') vc.textContent = d.count.toLocaleString();
 const l = Number(localStorage.getItem('arc_visits') || 0) + 1;
 localStorage.setItem('arc_visits', l); vc.textContent = l.toLocaleString();
 });
-let last = performance.now();
-function loop(now) {
-const dt = Math.min(0.1, (now - last) / 1000); last = now;
-if (cur) { if (!paused) cur.update(dt); cur.render(); hScore.textContent = cur.score; if (paused) overlay('PAUSED', 'Press P to Resume', 'RESUME'); }
-requestAnimationFrame(loop);
-}
-renderLobby(); requestAnimationFrame(loop);
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.1, (now - last) / 1000); last = now;
+    if (cur) { if (!paused) cur.update(dt); cur.render(); hScore.textContent = cur.score; if (paused) overlay('PAUSED', 'Press P to Resume', 'RESUME'); }
+    requestAnimationFrame(loop);
+  }
+  renderLobby(); requestAnimationFrame(loop);
 })();
 </script>
 </body>
 </html>
+
 
 
