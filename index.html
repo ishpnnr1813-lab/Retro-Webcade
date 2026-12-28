@@ -610,38 +610,36 @@ window.onerror = function(msg) {
       for(const ln of this.lanes) for(const x of ln.items){ cx.fillStyle=ln.r?'#92400e':ln.c; box(x,ln.y+5,ln.w,30,ln.r?6:4); }
       cx.fillStyle='#4ade80'; box(this.fx+4,this.fy+6,24,28,7);
       cx.fillStyle='#0f172a'; cx.fillRect(this.fx+9,this.fy+10,4,4); cx.fillRect(this.fx+19,this.fy+10,4,4);
-      cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left'; cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,386);
-      if(this.over) overlay('SQUASHED!','Press Space, R, or Click Below');
-    }
-  };
-
-  // 11. MAZE CHOMPER
-  const MAZE = [
-    '####################',
-    '#o........#.......o#',
-    '#.###.###.#.###.##.#',
-    '#..................#',
-    '#.###.#.#####.#.##.#',
-    '#.....#...#...#....#',
-    '#####.### # ###.####',
-    '    #.#   G   #.#   ',
-    '#####.# ##-## #.####',
-    '  .     #GGG#     . ',
-    '#####.# ##### #.####',
-    '    #.#       #.#   ',
-    '#####.# ##### #.####',
-    '#.........#........#',
-    '#.###.###.#.###.##.#',
-    '#o..#.....P.....#..#',
-    '###.#.#.#####.#.#.##',
-    '#.....#...#...#....#',
-    '#.#######.#.######.#',
-    '####################'
-  ];
-
-  const chomper = {
-    id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0},
-ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
+      cx.fillStyle='#f
+8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left'; cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,386);
+if(this.over) overlay('SQUASHED!','Press Space, R, or Click Below');
+}
+};
+// 11. MAZE CHOMPER
+const MAZE = [
+'####################',
+'#o........#.......o#',
+'#.###.###.#.###.##.#',
+'#..................#',
+'#.###.#.#####.#.##.#',
+'#.....#...#...#....#',
+'#####.### # ###.####',
+'    #.#   G   #.#   ',
+'#####.# ##-## #.####',
+'  .     #GGG#     . ',
+'#####.# ##### #.####',
+'    #.#       #.#   ',
+'#####.# ##### #.####',
+'#.........#........#',
+'#.###.###.#.###.##.#',
+'#o..#.....P.....#..#',
+'###.#.#.#####.#.#.##',
+'#.....#...#...#....#',
+'#.#######.#.######.#',
+'####################'
+];
+const chomper = {
+id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
 init(){ this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0; this.loadMap(); },
 loadMap(){
 this.ghosts=[]; const gCols=['#f43f5e','#38bdf8','#fb923c','#f472b6']; let gi=0;
@@ -723,105 +721,91 @@ cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,395);
 if(this.over) overlay('CAUGHT!','Press Space, R, or Click Below');
 }
 };
-  const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
-
-  function renderLobby() {
-    lobby.innerHTML = META.map(g =>
-      '<div class="card" onclick="_open(\'' + g.id + '\')">' +
-        '<div>' +
-          '<div class="ctop"><span style="font-size:24px">' + g.icon + '</span><span class="ckey">KEY ' + g.key + '</span></div>' +
-          '<h3>' + g.name + '</h3>' +
-          '<p>' + g.desc + '</p>' +
-        '</div>' +
-        '<div class="cbest">BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id) + '</div>' +
-      '</div>'
-    ).join('');
-  }
-
-  function openGame(id) {
-    const m = META.find(g => g.id === id);
-    cur = INST[id];
-    paused = false;
-    bPause.textContent = 'Pause (P)';
-    hTitle.textContent = m.name.toUpperCase();
-    kleg.textContent = m.keys;
-    hBest.textContent = getBest(id === 'duel' ? duel.bestKey() : id);
-    bMode.style.display = id === 'duel' ? 'inline-block' : 'none';
-    cur.init();
-    info.style.display = 'none';
-    lobby.style.display = 'none';
-    stage.style.display = 'flex';
-    bLobby.style.display = 'inline-block';
-    beep(780, 0.05);
-  }
-  window._open = openGame;
-
-  function showLobby() {
-    cur = null;
-    paused = false;
-    renderLobby();
-    stage.style.display = 'none';
-    bLobby.style.display = 'none';
-    info.style.display = 'block';
-    lobby.style.display = 'grid';
-  }
-
-  function togglePause() {
-    if (!cur || cur.over || cur.win) return;
-    paused = !paused;
-    bPause.textContent = paused ? 'Resume (P)' : 'Pause (P)';
-  }
-
-  function restartGame() {
-    if (!cur) return;
-    paused = false;
-    bPause.textContent = 'Pause (P)';
-    cur.init();
-    beep(660, 0.04);
-  }
-
-  bLobby.onclick = showLobby;
-  bPause.onclick = togglePause;
-  bRestart.onclick = restartGame;
-
-  let last = performance.now();
-  function loop(now) {
-    const dt = Math.min(0.05, (now - last) / 1000);
-    last = now;
-    if (cur) {
-      if (!paused) cur.update(dt);
-      cur.render();
-      hScore.textContent = cur.score;
-      if (paused) {
-        cx.fillStyle = 'rgba(15,17,23,0.75)';
-        cx.fillRect(0, 0, W, H);
-        cx.fillStyle = '#f8fafc';
-        cx.font = 'bold 26px sans-serif';
-        cx.textAlign = 'center';
-        cx.fillText('PAUSED', 200, 200);
-      }
-    }
-    requestAnimationFrame(loop);
-  }
-
-  const COUNTER_URL = 'https://counterapi.com';
-  const alreadyCounted = sessionStorage.getItem('arc_counted');
-  fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
-    .then(res => res.json())
-    .then(data => {
-      sessionStorage.setItem('arc_counted', '1');
-      const total = data.value ?? data.count ?? 1;
-      document.getElementById('vcount').textContent = Number(total).toLocaleString();
-    })
-    .catch(() => {
-      document.getElementById('vcount').textContent = '1';
-    });
-
-  renderLobby();
-  requestAnimationFrame(loop);
+const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
+function renderLobby() {
+lobby.innerHTML = META.map(g =>
+'' +
+'' +
+'' + g.icon + 'KEY ' + g.key + '' +
+'' + g.name + '' +
+'' + g.desc + '' +
+'' +
+'BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id) + '' +
+''
+).join('');
+}
+function openGame(id) {
+const m = META.find(g => g.id === id);
+cur = INST[id];
+paused = false;
+bPause.textContent = 'Pause (P)';
+hTitle.textContent = m.name.toUpperCase();
+kleg.textContent = m.keys;
+hBest.textContent = getBest(id === 'duel' ? duel.bestKey() : id);
+bMode.style.display = id === 'duel' ? 'inline-block' : 'none';
+cur.init();
+info.style.display = 'none';
+lobby.style.display = 'none';
+stage.style.display = 'flex';
+bLobby.style.display = 'inline-block';
+beep(780, 0.05);
+}
+window._open = openGame;
+function showLobby() {
+cur = null;
+paused = false;
+renderLobby();
+stage.style.display = 'none';
+bLobby.style.display = 'none';
+info.style.display = 'block';
+lobby.style.display = 'grid';
+}
+function togglePause() {
+if (!cur || cur.over || cur.win) return;
+paused = !paused;
+bPause.textContent = paused ? 'Resume (P)' : 'Pause (P)';
+}
+function restartGame() {
+if (!cur) return;
+paused = false;
+bPause.textContent = 'Pause (P)';
+cur.init();
+beep(660, 0.04);
+}
+bLobby.onclick = showLobby;
+bPause.onclick = togglePause;
+bRestart.onclick = restartGame;
+let last = performance.now();
+function loop(now) {
+const dt = Math.min(0.05, (now - last) / 1000);
+last = now;
+if (cur) {
+if (!paused) cur.update(dt);
+cur.render();
+hScore.textContent = cur.score;
+if (paused) {
+cx.fillStyle = 'rgba(15,17,23,0.75)';
+cx.fillRect(0, 0, W, H);
+cx.fillStyle = '#f8fafc';
+cx.font = 'bold 26px sans-serif';
+cx.textAlign = 'center';
+cx.fillText('PAUSED', 200, 200);
+}
+}
+requestAnimationFrame(loop);
+}
+const COUNTER_URL = 'counterapi.com';
+const alreadyCounted = sessionStorage.getItem('arc_counted');
+fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
+.then(res => res.json())
+.then(data => {
+sessionStorage.setItem('arc_counted', '1');
+const total = data.value ?? data.count ?? 1;
+document.getElementById('vcount').textContent = Number(total).toLocaleString();
+})
+.catch(() => {
+document.getElementById('vcount').textContent = '1';
+});
+renderLobby();
+requestAnimationFrame(loop);
 })();
-</script>
-</body>
-</html>
-
-
