@@ -622,24 +622,26 @@ window.onerror = function(msg) {
     '#.###.###.#.###.##.#',
     '#..................#',
     '#.###.#.#####.#.##.#',
-'#.....#...#...#....#',
-'#####.### # ###.####',
-'    #.#   G   #.#   ',
-'#####.# ##-## #.####',
-'  .     #GGG#     . ',
-'#####.# ##### #.####',
-'    #.#       #.#   ',
-'#####.# ##### #.####',
-'#.........#........#',
-'#.###.###.#.###.##.#',
-'#o..#.....P.....#..#',
-'###.#.#.#####.#.#.##',
-'#.....#...#...#....#',
-'#.#######.#.######.#',
-'####################'
-];
-const chomper = {
-id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
+    '#.....#...#...#....#',
+    '#####.### # ###.####',
+    '    #.#   G   #.#   ',
+    '#####.# ##-## #.####',
+    '  .     #GGG#     . ',
+    '#####.# ##### #.####',
+    '    #.#       #.#   ',
+    '#####.# ##### #.####',
+    '#.........#........#',
+    '#.###.###.#.###.##.#',
+    '#o..#.....P.....#..#',
+    '###.#.#.#####.#.#.##',
+    '#.....#...#...#....#',
+    '#.#######.#.######.#',
+    '####################'
+  ];
+
+  const chomper = {
+    id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0},
+ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
 init(){ this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0; this.loadMap(); },
 loadMap(){
 this.ghosts=[]; const gCols=['#f43f5e','#38bdf8','#fb923c','#f472b6']; let gi=0;
@@ -723,12 +725,16 @@ if(this.over) overlay('CAUGHT!','Press Space, R, or Click Below');
 };
 const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
 function renderLobby() {
-lobby.innerHTML = META.map(g => `
-${g.icon}KEY ${g.key}
-${g.name}
-${g.desc}
-BEST: ${getBest(g.id === 'duel' ? duel.bestKey() : g.id)}
-`).join('');
+lobby.innerHTML = META.map(g =>
+'' +
+'' +
+'' + g.icon + 'KEY ' + g.key + '' +
+'' + g.name + '' +
+'' + g.desc + '' +
+'' +
+'BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id) + '' +
+''
+).join('');
 }
 function openGame(id) {
 const m = META.find(g => g.id === id);
@@ -790,7 +796,6 @@ cx.fillText('PAUSED', 200, 200);
 }
 requestAnimationFrame(loop);
 }
-// Live Global Visitor Counter (counts once per browser session)
 const COUNTER_URL = 'counterapi.com';
 const alreadyCounted = sessionStorage.getItem('arc_counted');
 fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
