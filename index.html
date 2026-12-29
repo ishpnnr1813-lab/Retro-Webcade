@@ -86,6 +86,8 @@ footer.vbox .vquote{font-size:12px;color:#64748b;font-style:italic}
     <div class="kleg" id="kleg"></div>
     <div style="display:flex;gap:6px">
       <button class="btn" id="btn-mode" style="display:none">Mode: FREE (T)</button>
+      <button class="btn" id="btn-level" style="display:none">Level: NORMAL (L)</button>
+      <button class="btn" id="btn-players" style="display:none">1 PLAYER (V)</button>
       <button class="btn" id="btn-pause">Pause (P)</button>
       <button class="btn" id="btn-restart">Restart (R)</button>
     </div>
@@ -171,6 +173,8 @@ window.onerror = function(msg) {
     if (c === 'KeyP') return togglePause();
     if (c === 'KeyR') return restartGame();
     if (c === 'KeyT' && cur.toggleMode) return cur.toggleMode();
+    if (c === 'KeyL' && cur.bestKey) return cycleLevel();
+    if (c === 'KeyV' && cur.id === 'duel') return togglePlayers();
     if (paused) return;
     const m = {
       ArrowUp:'UP', KeyW:'UP',
@@ -243,6 +247,18 @@ window.onerror = function(msg) {
     cx.fillText(btnLabel || 'PLAY AGAIN', 200, 234);
   }
 
+  let level = 1;
+  const bLevel = document.getElementById('btn-level');
+  const lvKey = () => ['_easy','','_hard'][level];
+  function cycleLevel(){
+    level = (level + 1) % 3;
+    bLevel.textContent = 'Level: ' + ['EASY','NORMAL','HARD'][level] + ' (L)';
+    cur.init();
+    hBest.textContent = getBest(cur.bestKey());
+    beep(600, .04);
+  }
+  bLevel.onclick = () => { if (cur && cur.bestKey) { cycleLevel(); bLevel.blur(); } };
+
   // 1. SERPENT
   const serpent = {
     id:'serpent', body:[], dir:{x:1,y:0}, next:{x:1,y:0}, food:{x:10,y:10}, score:0, over:false, t:0,
@@ -305,9 +321,9 @@ window.onerror = function(msg) {
 
   // 3. PADDLE DUEL
   const duel = {
-    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0, modes:['free','timed','first5'], mIdx:0, timeLeft:60, over:false,
+    id:'duel', py:165, ay:165, bx:200, by:200, vx:240, vy:150, spin:0, score:0, cpu:0, modes:['free','timed','first5'], mIdx:0, timeLeft:60, over:false, two:false,
     get mode(){ return this.modes[this.mIdx]; },
-    bestKey(){ return this.mode==='free' ? 'duel' : 'duel_' + this.mode; },
+    bestKey(){ return (this.mode==='free' ? 'duel' : 'duel_' + this.mode) + lvKey(); },
     init(){ this.py=165; this.ay=165; this.score=0; this.cpu=0; this.timeLeft=60; this.over=false; this.ball(1); },
     toggleMode(){
       this.mIdx = (this.mIdx + 1) % this.modes.length;
@@ -317,24 +333,24 @@ window.onerror = function(msg) {
       this.init(); beep(660, .04);
     },
     ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); this.spin=0; },
-    input(k){ if(this.over&&k==='ACTION') return this.init(); if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
+    input(k){ if(this.over&&k==='ACTION') return this.init(); if(this.two) return; if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
     update(dt){
       if(this.over) return;
       if(this.mode==='timed'){ this.timeLeft=Math.max(0,this.timeLeft-dt); if(this.timeLeft<=0){ this.over=true; beep(440,.25); return; } }
       const prevPy=this.py;
-      if(held.ArrowUp||held.KeyW) this.py=Math.max(0,this.py-320*dt);
-      if(held.ArrowDown||held.KeyS) this.py=Math.min(330,this.py+320*dt);
+      if(held.KeyW||(!this.two&&held.ArrowUp)) this.py=Math.max(0,this.py-320*dt);
+      if(held.KeyS||(!this.two&&held.ArrowDown)) this.py=Math.min(330,this.py+320*dt);
       const pVel=(this.py-prevPy)/Math.max(dt,0.001);
       this.vy+=this.spin*dt; this.bx+=this.vx*dt; this.by+=this.vy*dt;
       if(this.by<=8||this.by>=392){ this.vy*=-1; this.spin*=-0.5; beep(520,.02); }
-      const t=this.by-35; this.ay=Math.max(0,Math.min(330,this.ay+(this.ay<t?220:-220)*dt));
+      const t=this.by-35; if(this.two){ if(held.ArrowUp) this.ay=Math.max(0,this.ay-320*dt); if(held.ArrowDown) this.ay=Math.min(330,this.ay+320*dt); } else this.ay=Math.max(0,Math.min(330,this.ay+(this.ay<t?1:-1)*[150,220,320][level]*dt));
       if(this.bx<=28&&this.bx>=14&&this.by>=this.py&&this.by<=this.py+70){
         const hit=(this.by-(this.py+35))/35;
         this.vx=Math.abs(this.vx)*1.05; this.vy=hit*260+pVel*0.25; this.spin=pVel*0.45; beep(740,.03);
       }
       if(this.bx>=372&&this.bx<=386&&this.by>=this.ay&&this.by<=this.ay+70){ this.vx=-Math.abs(this.vx)*1.05; this.spin*=0.5; beep(620,.03); }
       if(this.bx<0){ this.cpu++; beep(220,.12); if(this.mode==='first5'&&this.cpu>=5){ this.over=true; return; } this.ball(1); }
-      if(this.bx>400){ this.score++; setBest(this.bestKey(),this.score); beep(880,.12); if(this.mode==='first5'&&this.score>=5){ this.over=true; return; } this.ball(-1); }
+      if(this.bx>400){ this.score++; if(!this.two) setBest(this.bestKey(),this.score); beep(880,.12); if(this.mode==='first5'&&this.score>=5){ this.over=true; return; } this.ball(-1); }
     },
     render(){
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.fillStyle='#334155';
@@ -345,11 +361,25 @@ window.onerror = function(msg) {
       cx.fillStyle='#38bdf8'; cx.fillRect(16,this.py,10,70); cx.fillStyle='#f43f5e'; cx.fillRect(374,this.ay,10,70);
       cx.fillStyle='#f8fafc'; cx.beginPath(); cx.arc(this.bx,this.by,7,0,Math.PI*2); cx.fill();
       if(this.over){
-        const res = this.score>this.cpu ? 'YOU WIN ('+this.score+'-'+this.cpu+')' : (this.score<this.cpu ? 'CPU WINS ('+this.score+'-'+this.cpu+')' : 'DRAW ('+this.score+'-'+this.cpu+')');
+        const res = this.score>this.cpu ? (this.two?'LEFT':'YOU')+' WIN'+(this.two?'S':'')+' ('+this.score+'-'+this.cpu+')' : (this.score<this.cpu ? (this.two?'RIGHT':'CPU')+' WINS ('+this.score+'-'+this.cpu+')' : 'DRAW ('+this.score+'-'+this.cpu+')');
         overlay(res, 'Press Space, R, or Click Below', 'REMATCH');
       }
     }
   };
+  const bPlayers = document.getElementById('btn-players');
+  function togglePlayers(){
+    duel.two = !duel.two;
+    bPlayers.textContent = (duel.two ? '2 PLAYERS' : '1 PLAYER') + ' (V)';
+    kleg.textContent = duel.two ? 'Left: W/S • Right: ↑/↓ • or drag your side' : META.find(g => g.id === 'duel').keys;
+    duel.init(); beep(600, .04);
+  }
+  bPlayers.onclick = () => { if (cur === duel) { togglePlayers(); bPlayers.blur(); } };
+  cv.addEventListener('pointermove', e => {
+    if (cur !== duel || !duel.two || paused) return;
+    const b = cv.getBoundingClientRect();
+    const y = Math.max(0, Math.min(330, (e.clientY - b.top) * 400 / b.height - 35));
+    if (e.clientX - b.left < b.width / 2) duel.py = y; else duel.ay = y;
+  });
   bMode.onclick = () => { if(cur && cur.toggleMode) cur.toggleMode(); };
 
   // 4. STAR DEFENDER
@@ -730,9 +760,9 @@ const MAZE = [
 
   // 12. SOCCER POOL
   const soccer = {
-    id:'soccer', d:[], score:0, cpu:0, turn:0, sel:0, ang:0, pow:60, drag:null, wait:0, moving:false, over:false, fresh:true, timeLeft:60, modes:['free','timed','first3'], mIdx:0,
+    id:'soccer', d:[], score:0, cpu:0, turn:0, sel:0, ang:0, pow:60, drag:null, wait:0, moving:false, over:false, fresh:true, two:false, timeLeft:60, modes:['free','timed','first3'], mIdx:0,
     get mode(){ return this.modes[this.mIdx]; },
-    bestKey(){ return 'soccer_'+this.mode; },
+    bestKey(){ return 'soccer_'+this.mode+lvKey(); },
     label(){ return {free:'Mode: FREE (T)',timed:'Mode: 60s TIMED (T)',first3:'Mode: FIRST TO 3 (T)'}[this.mode]; },
     toggleMode(){ this.mIdx=(this.mIdx+1)%3; bMode.textContent=this.label(); hBest.textContent=getBest(this.bestKey()); this.init(); beep(660,.04); },
     init(){ this.score=0; this.cpu=0; this.over=false; this.timeLeft=60; this.kickoff(0); this.started=false; this.msg=0; },
@@ -741,24 +771,24 @@ const MAZE = [
       const L=[[40,200],[95,110],[95,290],[150,160],[150,240]];
       this.d=[...L.map(v=>mk(v[0],v[1],0)),...L.map(v=>mk(400-v[0],v[1],1)),mk(200,200,2)];
       this.fresh=true; this.shots=0;
-      this.turn=turn; this.sel=3; this.ang=0; this.drag=null; this.moving=false; this.wait=0.8;
+      this.turn=turn; this.sel=turn*5+3; this.ang=turn?Math.PI:0; this.drag=null; this.moving=false; this.wait=0.8;
     },
     shoot(i,a,p){ const q=this.d[i]; q.vx=Math.cos(a)*p*6; q.vy=Math.sin(a)*p*6; this.moving=true; this.shots++; beep(720,.04); },
     input(k){
       if(this.over){ if(k==='ACTION') this.init(); return; }
       if(!this.started){ if(k==='ACTION') this.started=true; return; }
-      if(this.turn||this.moving||this.msg>0) return;
+      if((this.turn&&!this.two)||this.moving||this.msg>0) return;
       if(k==='LEFT') this.ang-=0.1;
       if(k==='RIGHT') this.ang+=0.1;
       if(k==='UP') this.pow=Math.min(100,this.pow+10);
       if(k==='DOWN') this.pow=Math.max(20,this.pow-10);
-      if(k==='FLAG') this.sel=(this.sel+1)%5;
+      if(k==='FLAG') this.sel=this.turn*5+(this.sel+1)%5;
       if(k==='ACTION') this.shoot(this.sel,this.ang,this.pow);
     },
     press(x,y){
-      if(!this.started){ this.started=true; beep(740,.04); return; }
-      if(this.turn||this.moving||this.msg>0) return;
-      const i=this.d.findIndex(q=>q.team===0&&Math.hypot(q.x-x,q.y-y)<28);
+      if(!this.started){ if(y>=290&&y<=340&&x>=40&&x<=360){ this.two=x>=200; this.started=true; beep(740,.04); } return; }
+      if((this.turn&&!this.two)||this.moving||this.msg>0) return;
+      const i=this.d.findIndex(q=>q.team===this.turn&&Math.hypot(q.x-x,q.y-y)<28);
       if(i>=0){ this.sel=i; this.drag={x,y}; }
     },
     pull(x,y){
@@ -770,7 +800,7 @@ const MAZE = [
       if(!this.drag) return;
       const q=this.d[this.sel], far=Math.hypot(q.x-this.drag.x,q.y-this.drag.y);
       this.drag=null;
-      if(far>20&&!this.moving&&!this.turn) this.shoot(this.sel,this.ang,this.pow);
+      if(far>20&&!this.moving&&(!this.turn||this.two)) this.shoot(this.sel,this.ang,this.pow);
     },
     think(){
       const b=this.d[10], ga=Math.atan2(200-b.y,-b.x);
@@ -778,13 +808,13 @@ const MAZE = [
       let best=5;
       for(const i of [6,7,8,9]){ const q=this.d[i], o=this.d[best]; if(Math.hypot(q.x-tx,q.y-ty)<Math.hypot(o.x-tx,o.y-ty)) best=i; }
       const q=this.d[best];
-      this.shoot(best,Math.atan2(ty-q.y,tx-q.x)+(Math.random()-.5)*.25,55+Math.random()*35);
+      this.shoot(best,Math.atan2(ty-q.y,tx-q.x)+(Math.random()-.5)*[.7,.25,.04][level],[40,55,70][level]+Math.random()*[30,35,20][level]);
     },
     update(dt){
       if(this.over||!this.started) return;
       if(this.msg>0){ this.msg-=dt; return; }
       if(this.mode==='timed'&&(this.timeLeft=Math.max(0,this.timeLeft-dt))<=0){ this.over=true; this.drag=null; beep(440,.25); return; }
-      if(!this.moving){ if(this.turn&&(this.wait-=dt)<=0) this.think(); return; }
+      if(!this.moving){ if(this.turn&&!this.two&&(this.wait-=dt)<=0) this.think(); return; }
       const h=dt/4;
       for(let n=0;n<4;n++){
         for(const q of this.d){
@@ -813,7 +843,7 @@ const MAZE = [
     },
     goal(mine){
       if(this.shots===1){ beep(300,.2); this.kickoff(1-this.turn); this.msg=2; return; }
-      if(mine){ this.score++; setBest(this.bestKey(),this.score); } else this.cpu++;
+      if(mine){ this.score++; if(!this.two) setBest(this.bestKey(),this.score); } else this.cpu++;
       beep(mine?920:220,.2);
       if(this.mode==='first3'&&(this.score>=3||this.cpu>=3)){ this.over=true; this.moving=false; } else this.kickoff(mine?1:0);
     },
@@ -823,25 +853,25 @@ const MAZE = [
       cx.beginPath(); cx.arc(200,200,50,0,Math.PI*2); cx.stroke();
       cx.fillStyle='#f8fafc'; cx.fillRect(0,140,5,120); cx.fillRect(395,140,5,120);
       for(const q of this.d){ cx.fillStyle=['#38bdf8','#f43f5e','#f8fafc'][q.team]; cx.beginPath(); cx.arc(q.x,q.y,q.r,0,Math.PI*2); cx.fill(); }
-      if(!this.moving&&!this.turn&&!this.over){
+      if(!this.moving&&(!this.turn||this.two)&&!this.over){
         const q=this.d[this.sel], len=q.r+this.pow*.7;
         cx.strokeStyle='#facc15'; cx.lineWidth=3; cx.beginPath(); cx.arc(q.x,q.y,q.r+3,0,Math.PI*2); cx.moveTo(q.x,q.y); cx.lineTo(q.x+Math.cos(this.ang)*len,q.y+Math.sin(this.ang)*len); cx.stroke();
       }
       cx.fillStyle='#f8fafc'; cx.font='bold 18px monospace'; cx.textAlign='center'; cx.textBaseline='middle';
-      cx.fillText('YOU '+this.score+' - '+this.cpu+' CPU',200,22);
+      cx.fillText((this.two?'BLUE ':'YOU ')+this.score+' - '+this.cpu+(this.two?' RED':' CPU'),200,22);
       if(this.mode!=='free') cx.fillText(this.mode==='timed'?'TIME: '+Math.ceil(this.timeLeft)+'s':'FIRST TO 3',200,44);
-      cx.font='12px sans-serif'; cx.fillText(this.turn?'CPU’s turn':'Your turn: drag back a blue disc and let go',200,386);
-      if(this.msg>0) overlay('INVALID GOAL','No scoring straight from kickoff',this.turn?'CPU KICKS OFF':'YOU KICK OFF');
+      cx.font='12px sans-serif'; cx.fillText(this.two?(this.turn?'Red’s turn':'Blue’s turn')+': drag back a disc and let go':this.turn?'CPU’s turn':'Your turn: drag back a blue disc and let go',200,386);
+      if(this.msg>0) overlay('INVALID GOAL','No scoring straight from kickoff',this.two?(this.turn?'RED KICKS OFF':'BLUE KICKS OFF'):this.turn?'CPU KICKS OFF':'YOU KICK OFF');
       if(!this.started){
         cx.fillStyle='rgba(15,17,23,.94)'; cx.fillRect(20,50,360,300);
         cx.fillStyle='#f8fafc'; cx.font='bold 22px sans-serif'; cx.fillText('SOCCER POOL RULES',200,82);
         cx.font='13px sans-serif';
-        ['You are blue and score on the right.','Drag back a blue disc and let go to shoot.','You and the CPU take one shot each.','A goal from the kickoff shot is invalid.',
+        ['Blue scores on the right, red on the left.','Drag back your disc and let go to shoot.','Take turns: one shot each.','A goal from the kickoff shot is invalid.',
          {free:'Free: play as long as you like.',timed:'Timed: most goals in 60 seconds wins.',first3:'First to 3 goals wins.'}[this.mode],'Press T to change mode.'].forEach((t,i)=>cx.fillText(t,200,120+i*27));
-        cx.fillStyle='#0284c7'; box(120,295,160,38,9);
-        cx.fillStyle='#ffffff'; cx.font='bold 15px sans-serif'; cx.fillText('START',200,314);
+        cx.fillStyle='#0284c7'; box(45,295,150,38,9); box(205,295,150,38,9);
+        cx.fillStyle='#ffffff'; cx.font='bold 15px sans-serif'; cx.fillText('VS CPU',120,314); cx.fillText('2 PLAYERS',280,314);
       }
-      if(this.over) overlay(this.score>this.cpu?'YOU WIN!':(this.score<this.cpu?'CPU WINS':'DRAW'),'Press Space, R, or Click Below','REMATCH');
+      if(this.over) overlay(this.score>this.cpu?(this.two?'BLUE WINS!':'YOU WIN!'):(this.score<this.cpu?(this.two?'RED WINS!':'CPU WINS'):'DRAW'),'Press Space, R, or Click Below','REMATCH');
     }
   };
   const spot=e=>{ const b=cv.getBoundingClientRect(); return [(e.clientX-b.left)*400/b.width,(e.clientY-b.top)*400/b.height]; };
@@ -873,6 +903,10 @@ kleg.textContent = m.keys;
 hBest.textContent = getBest(cur.bestKey ? cur.bestKey() : id);
 if (id === 'soccer') bMode.textContent = soccer.label();
 if (id === 'duel') bMode.textContent = { free:'Mode: FREE (T)', timed:'Mode: 60s TIMED (T)', first5:'Mode: FIRST TO 5 (T)' }[duel.mode];
+bPlayers.style.display = id === 'duel' ? 'inline-block' : 'none';
+if (id === 'duel' && duel.two) kleg.textContent = 'Left: W/S • Right: ↑/↓ • or drag your side';
+cv.style.touchAction = 'none';
+bLevel.style.display = cur.bestKey ? 'inline-block' : 'none';
 bMode.style.display = (id === 'duel' || id === 'soccer') ? 'inline-block' : 'none';
 cur.init();
 info.style.display = 'none';
