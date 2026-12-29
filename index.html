@@ -610,8 +610,7 @@ window.onerror = function(msg) {
       for(const ln of this.lanes) for(const x of ln.items){ cx.fillStyle=ln.r?'#92400e':ln.c; box(x,ln.y+5,ln.w,30,ln.r?6:4); }
       cx.fillStyle='#4ade80'; box(this.fx+4,this.fy+6,24,28,7);
       cx.fillStyle='#0f172a'; cx.fillRect(this.fx+9,this.fy+10,4,4); cx.fillRect(this.fx+19,this.fy+10,4,4);
-      cx.fillStyle='#f
-8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left'; cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,386);
+      cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left'; cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,386);
 if(this.over) overlay('SQUASHED!','Press Space, R, or Click Below');
 }
 };
@@ -624,9 +623,9 @@ const MAZE = [
 '#.###.#.#####.#.##.#',
 '#.....#...#...#....#',
 '#####.### # ###.####',
-'    #.#   G   #.#   ',
+'    #.#  GGGG #.#   ',
 '#####.# ##-## #.####',
-'  .     #GGG#     . ',
+'  .     #   #     . ',
 '#####.# ##### #.####',
 '    #.#       #.#   ',
 '#####.# ##### #.####',
@@ -724,16 +723,16 @@ const MAZE = [
 
 const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
 function renderLobby() {
-lobby.innerHTML = META.map(g =>
-'' +
-'' +
-'' + g.icon + 'KEY ' + g.key + '' +
-'' + g.name + '' +
-'' + g.desc + '' +
-'' +
-'BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id) + '' +
-''
-).join('');
+  lobby.innerHTML = META.map(g =>
+    '<div class="card" onclick="window._open(\'' + g.id + '\')">' +
+      '<div>' +
+        '<div class="ctop"><span style="font-size:28px">' + g.icon + '</span><span class="ckey">KEY ' + g.key + '</span></div>' +
+        '<h3>' + g.name + '</h3>' +
+        '<p>' + g.desc + '</p>' +
+      '</div>' +
+      '<div class="cbest">BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id) + '</div>' +
+    '</div>'
+  ).join('');
 }
 function openGame(id) {
 const m = META.find(g => g.id === id);
@@ -795,7 +794,7 @@ cx.fillText('PAUSED', 200, 200);
 }
 requestAnimationFrame(loop);
 }
-  const COUNTER_URL = 'https://' + 'counterapi.com';
+  const COUNTER_URL = 'https://counterapi.com/api/retro-webcade-a7160a/view/visits';
 const alreadyCounted = sessionStorage.getItem('arc_counted');
 fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
 .then(res => res.json())
