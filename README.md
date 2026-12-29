@@ -1,4 +1,4 @@
-# Retro 11 game Webcade
+# Retro 12 game Webcade
 
 A fast, ad-free retro game arcade built in pure HTML, CSS, and JavaScript. Playable on desktop keyboards and mobile touchscreens.
 
@@ -14,6 +14,8 @@ I have made my versions of:
 9. Flappy Birds
 10. Froggy
 11. Pac-Man
+12. Football/Soccer Pool
+Pong and pool have 2 player, difficulty levels, and game modes.
 
 ControlsDesktop: Arrow keys / `WASD` to move, `Space` / `Enter` for Action, `F` / `Shift` to Flag (Minesweeper), `P` to Pause, `R` to Restart, `Esc` for Lobby.
 
