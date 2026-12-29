@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!-- Paste Google Search Console meta tag below -->
-<title>Retro Webcade — 11-in-1 Browser Arcade</title>
+<title>Retro Webcade — 12-in-1 Browser Arcade</title>
 <style>
 :root{--bg:#0f1117;--panel:#181c26;--hover:#222736;--border:#2c3347;--accent:#38bdf8;--accent2:#a855f7;--text:#f1f5f9;--muted:#94a3b8}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -55,9 +55,9 @@ footer.vbox .vquote{font-size:12px;color:#64748b;font-style:italic}
 </header>
 
 <section id="info">
-  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of eleven classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press its shortcut key) to play; your best scores save automatically in your browser.</p>
+  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of twelve classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press its shortcut key) to play; your best scores save automatically in your browser.</p>
   <div class="cmds">
-    <div class="pill"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd> Quick Launch</div>
+    <div class="pill"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd> Quick Launch</div>
     <div class="pill"><kbd>Arrows</kbd> / <kbd>WASD</kbd> Move</div>
     <div class="pill"><kbd>Space</kbd> / <kbd>Enter</kbd> Jump, Flap, Fire, Rotate &amp; Dig</div>
     <div class="pill"><kbd>T</kbd> Switch Duel Mode</div>
@@ -148,7 +148,8 @@ window.onerror = function(msg) {
     { id:'dino', key:'8', code:'Digit8', icon:'🦖', name:'Dino Run', desc:'Sprint across the desert and leap over cacti and flyers.', keys:'Space / ↑ / Tap: Jump • ↓: Duck' },
     { id:'hopper', key:'9', code:'Digit9', icon:'🐦', name:'Flappy Hopper', desc:'Tap or press Space to thread through narrow pipe gaps.', keys:'Space / ↑ / Tap: Flap' },
     { id:'road', key:'0', code:'Digit0', icon:'🐸', name:'Road Hopper', desc:'Dodge speeding traffic and ride river logs to reach the lily pads.', keys:'Arrows / WASD: Hop' },
-    { id:'chomper', key:'-', code:'Minus', icon:'🟡', name:'Maze Chomper', desc:'Clear all maze pellets and eat power orbs to chomp ghosts.', keys:'Arrows / WASD: Steer' }
+    { id:'chomper', key:'-', code:'Minus', icon:'🟡', name:'Maze Chomper', desc:'Clear all maze pellets and eat power orbs to chomp ghosts.', keys:'Arrows / WASD: Steer' },
+    { id:'soccer', key:'=', code:'Equal', icon:'⚽', name:'Soccer Pool', desc:'Flick your discs to knock the ball into the goal. Free, 60s Timed or First to 3 (T).', keys:'Drag & release • or ←/→ Aim, ↑/↓ Power, F Switch, Space Shoot, T Mode' }
   ];
 
   window.addEventListener('keydown', e => {
@@ -163,7 +164,7 @@ window.onerror = function(msg) {
     if (c === 'Escape') return showLobby();
     if (c === 'KeyP') return togglePause();
     if (c === 'KeyR') return restartGame();
-    if (c === 'KeyT' && cur.id === 'duel') return duel.toggleMode();
+    if (c === 'KeyT' && cur.toggleMode) return cur.toggleMode();
     if (paused) return;
     const m = {
       ArrowUp:'UP', KeyW:'UP',
@@ -312,7 +313,8 @@ window.onerror = function(msg) {
     ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); this.spin=0; },
     input(k){ if(this.over&&k==='ACTION') return this.init(); if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
     update(dt){
-      if(this.over) return;
+      if(this.over||!this.started) return;
+      if(this.msg>0){ this.msg-=dt; return; }
       if(this.mode==='timed'){ this.timeLeft=Math.max(0,this.timeLeft-dt); if(this.timeLeft<=0){ this.over=true; beep(440,.25); return; } }
       const prevPy=this.py;
       if(held.ArrowUp||held.KeyW) this.py=Math.max(0,this.py-320*dt);
@@ -343,7 +345,7 @@ window.onerror = function(msg) {
       }
     }
   };
-  bMode.onclick = () => { if(cur && cur.id === 'duel') duel.toggleMode(); };
+  bMode.onclick = () => { if(cur && cur.toggleMode) cur.toggleMode(); };
 
   // 4. STAR DEFENDER
   const defender = {
@@ -721,7 +723,128 @@ const MAZE = [
     }
   };
 
-const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
+  // 12. SOCCER POOL
+  const soccer = {
+    id:'soccer', d:[], score:0, cpu:0, turn:0, sel:0, ang:0, pow:60, drag:null, wait:0, moving:false, over:false, fresh:true, timeLeft:60, modes:['free','timed','first3'], mIdx:0,
+    get mode(){ return this.modes[this.mIdx]; },
+    bestKey(){ return 'soccer_'+this.mode; },
+    label(){ return {free:'Mode: FREE (T)',timed:'Mode: 60s TIMED (T)',first3:'Mode: FIRST TO 3 (T)'}[this.mode]; },
+    toggleMode(){ this.mIdx=(this.mIdx+1)%3; bMode.textContent=this.label(); hBest.textContent=getBest(this.bestKey()); this.init(); beep(660,.04); },
+    init(){ this.score=0; this.cpu=0; this.over=false; this.timeLeft=60; this.kickoff(0); this.started=false; this.msg=0; },
+    kickoff(turn){
+      const mk=(x,y,team)=>({x,y,vx:0,vy:0,team,r:team<2?14:10,m:team<2?2:1});
+      const L=[[40,200],[95,110],[95,290],[150,160],[150,240]];
+      this.d=[...L.map(v=>mk(v[0],v[1],0)),...L.map(v=>mk(400-v[0],v[1],1)),mk(200,200,2)];
+      this.fresh=true; this.shots=0;
+      this.turn=turn; this.sel=3; this.ang=0; this.drag=null; this.moving=false; this.wait=0.8;
+    },
+    shoot(i,a,p){ const q=this.d[i]; q.vx=Math.cos(a)*p*6; q.vy=Math.sin(a)*p*6; this.moving=true; this.shots++; beep(720,.04); },
+    input(k){
+      if(this.over){ if(k==='ACTION') this.init(); return; }
+      if(!this.started){ if(k==='ACTION') this.started=true; return; }
+      if(this.turn||this.moving||this.msg>0) return;
+      if(k==='LEFT') this.ang-=0.1;
+      if(k==='RIGHT') this.ang+=0.1;
+      if(k==='UP') this.pow=Math.min(100,this.pow+10);
+      if(k==='DOWN') this.pow=Math.max(20,this.pow-10);
+      if(k==='FLAG') this.sel=(this.sel+1)%5;
+      if(k==='ACTION') this.shoot(this.sel,this.ang,this.pow);
+    },
+    press(x,y){
+      if(!this.started){ this.started=true; beep(740,.04); return; }
+      if(this.turn||this.moving||this.msg>0) return;
+      const i=this.d.findIndex(q=>q.team===0&&Math.hypot(q.x-x,q.y-y)<28);
+      if(i>=0){ this.sel=i; this.drag={x,y}; }
+    },
+    pull(x,y){
+      if(!this.drag) return;
+      const q=this.d[this.sel], dx=q.x-x, dy=q.y-y;
+      this.drag={x,y}; this.ang=Math.atan2(dy,dx); this.pow=Math.min(100,Math.hypot(dx,dy));
+    },
+    release(){
+      if(!this.drag) return;
+      const q=this.d[this.sel], far=Math.hypot(q.x-this.drag.x,q.y-this.drag.y);
+      this.drag=null;
+      if(far>20&&!this.moving&&!this.turn) this.shoot(this.sel,this.ang,this.pow);
+    },
+    think(){
+      const b=this.d[10], ga=Math.atan2(200-b.y,-b.x);
+      const tx=b.x-Math.cos(ga)*24, ty=b.y-Math.sin(ga)*24;
+      let best=5;
+      for(const i of [6,7,8,9]){ const q=this.d[i], o=this.d[best]; if(Math.hypot(q.x-tx,q.y-ty)<Math.hypot(o.x-tx,o.y-ty)) best=i; }
+      const q=this.d[best];
+      this.shoot(best,Math.atan2(ty-q.y,tx-q.x)+(Math.random()-.5)*.25,55+Math.random()*35);
+    },
+    update(dt){
+      if(this.over) return;
+      if(this.mode==='timed'&&(this.timeLeft=Math.max(0,this.timeLeft-dt))<=0){ this.over=true; this.drag=null; beep(440,.25); return; }
+      if(!this.moving){ if(this.turn&&(this.wait-=dt)<=0) this.think(); return; }
+      const h=dt/4;
+      for(let n=0;n<4;n++){
+        for(const q of this.d){
+          q.x+=q.vx*h; q.y+=q.vy*h;
+          const f=Math.exp(-1.3*h); q.vx*=f; q.vy*=f;
+          const mouth=q.team===2&&q.y>140&&q.y<260;
+          if(mouth&&(q.x<q.r||q.x>400-q.r)) return this.goal(q.x>200);
+          if(!mouth&&q.x<q.r){ q.x=q.r; q.vx=Math.abs(q.vx)*.85; }
+          if(!mouth&&q.x>400-q.r){ q.x=400-q.r; q.vx=-Math.abs(q.vx)*.85; }
+          if(q.y<q.r){ q.y=q.r; q.vy=Math.abs(q.vy)*.85; }
+          if(q.y>400-q.r){ q.y=400-q.r; q.vy=-Math.abs(q.vy)*.85; }
+        }
+        for(let i=0;i<11;i++) for(let j=i+1;j<11;j++){
+          const a=this.d[i], b=this.d[j], dx=b.x-a.x, dy=b.y-a.y, len=Math.hypot(dx,dy), gap=a.r+b.r-len;
+          if(gap<=0||!len) continue;
+          const nx=dx/len, ny=dy/len, sa=b.m/(a.m+b.m), sb=a.m/(a.m+b.m);
+          a.x-=nx*gap*sa; a.y-=ny*gap*sa; b.x+=nx*gap*sb; b.y+=ny*gap*sb;
+          const v=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+          if(v>0){ const k=1.9*v; a.vx-=k*sa*nx; a.vy-=k*sa*ny; b.vx+=k*sb*nx; b.vy+=k*sb*ny; if(v>40) beep(520,.02); }
+        }
+      }
+      if(this.d.every(q=>Math.hypot(q.vx,q.vy)<8)){
+        this.d.forEach(q=>{ q.vx=0; q.vy=0; });
+        this.moving=false; this.turn=1-this.turn; this.wait=0.8;
+      }
+    },
+    goal(mine){
+      if(this.shots===1){ beep(300,.2); this.kickoff(1-this.turn); this.msg=2; return; }
+      if(mine){ this.score++; setBest(this.bestKey(),this.score); } else this.cpu++;
+      beep(mine?920:220,.2);
+      if(this.mode==='first3'&&(this.score>=3||this.cpu>=3)){ this.over=true; this.moving=false; } else this.kickoff(mine?1:0);
+    },
+    render(){
+      cx.fillStyle='#14532d'; cx.fillRect(0,0,W,H);
+      cx.strokeStyle='#86efac'; cx.lineWidth=2; cx.beginPath(); cx.moveTo(200,0); cx.lineTo(200,400); cx.stroke();
+      cx.beginPath(); cx.arc(200,200,50,0,Math.PI*2); cx.stroke();
+      cx.fillStyle='#f8fafc'; cx.fillRect(0,140,5,120); cx.fillRect(395,140,5,120);
+      for(const q of this.d){ cx.fillStyle=['#38bdf8','#f43f5e','#f8fafc'][q.team]; cx.beginPath(); cx.arc(q.x,q.y,q.r,0,Math.PI*2); cx.fill(); }
+      if(!this.moving&&!this.turn&&!this.over){
+        const q=this.d[this.sel], len=q.r+this.pow*.7;
+        cx.strokeStyle='#facc15'; cx.lineWidth=3; cx.beginPath(); cx.arc(q.x,q.y,q.r+3,0,Math.PI*2); cx.moveTo(q.x,q.y); cx.lineTo(q.x+Math.cos(this.ang)*len,q.y+Math.sin(this.ang)*len); cx.stroke();
+      }
+      cx.fillStyle='#f8fafc'; cx.font='bold 18px monospace'; cx.textAlign='center'; cx.textBaseline='middle';
+      cx.fillText('YOU '+this.score+' - '+this.cpu+' CPU',200,22);
+      if(this.mode!=='free') cx.fillText(this.mode==='timed'?'TIME: '+Math.ceil(this.timeLeft)+'s':'FIRST TO 3',200,44);
+      cx.font='12px sans-serif'; cx.fillText(this.turn?'CPU’s turn':'Your turn: drag back a blue disc and let go',200,386);
+      if(this.msg>0) overlay('INVALID GOAL','No scoring straight from kickoff',this.turn?'CPU KICKS OFF':'YOU KICK OFF');
+      if(!this.started){
+        cx.fillStyle='rgba(15,17,23,.94)'; cx.fillRect(20,50,360,300);
+        cx.fillStyle='#f8fafc'; cx.font='bold 22px sans-serif'; cx.fillText('SOCCER POOL RULES',200,82);
+        cx.font='13px sans-serif';
+        ['You are blue and score on the right.','Drag back a blue disc and let go to shoot.','You and the CPU take one shot each.','A goal from the kickoff shot is invalid.',
+         {free:'Free: play as long as you like.',timed:'Timed: most goals in 60 seconds wins.',first3:'First to 3 goals wins.'}[this.mode],'Press T to change mode.'].forEach((t,i)=>cx.fillText(t,200,120+i*27));
+        cx.fillStyle='#0284c7'; box(120,295,160,38,9);
+        cx.fillStyle='#ffffff'; cx.font='bold 15px sans-serif'; cx.fillText('START',200,314);
+      }
+      if(this.over) overlay(this.score>this.cpu?'YOU WIN!':(this.score<this.cpu?'CPU WINS':'DRAW'),'Press Space, R, or Click Below','REMATCH');
+    }
+  };
+  const spot=e=>{ const b=cv.getBoundingClientRect(); return [(e.clientX-b.left)*400/b.width,(e.clientY-b.top)*400/b.height]; };
+  cv.style.touchAction='none';
+  cv.addEventListener('pointerdown',e=>{ if(cur===soccer&&!paused&&!soccer.over){ soccer.press(...spot(e)); cv.setPointerCapture(e.pointerId); } });
+  cv.addEventListener('pointermove',e=>{ if(cur===soccer&&!paused) soccer.pull(...spot(e)); });
+  cv.addEventListener('pointerup',()=>{ if(cur===soccer&&!paused) soccer.release(); });
+
+const INST = { soccer, serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
 function renderLobby() {
   lobby.innerHTML = META.map(g =>
     '<div class="card" onclick="window._open(\'' + g.id + '\')">' +
@@ -730,7 +853,7 @@ function renderLobby() {
         '<h3>' + g.name + '</h3>' +
         '<p>' + g.desc + '</p>' +
       '</div>' +
-      '<div class="cbest">BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id) + '</div>' +
+      '<div class="cbest">BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id === 'soccer' ? soccer.bestKey() : g.id) + '</div>' +
     '</div>'
   ).join('');
 }
@@ -741,8 +864,10 @@ paused = false;
 bPause.textContent = 'Pause (P)';
 hTitle.textContent = m.name.toUpperCase();
 kleg.textContent = m.keys;
-hBest.textContent = getBest(id === 'duel' ? duel.bestKey() : id);
-bMode.style.display = id === 'duel' ? 'inline-block' : 'none';
+hBest.textContent = getBest(cur.bestKey ? cur.bestKey() : id);
+if (id === 'soccer') bMode.textContent = soccer.label();
+if (id === 'duel') bMode.textContent = { free:'Mode: FREE (T)', timed:'Mode: 60s TIMED (T)', first5:'Mode: FIRST TO 5 (T)' }[duel.mode];
+bMode.style.display = (id === 'duel' || id === 'soccer') ? 'inline-block' : 'none';
 cur.init();
 info.style.display = 'none';
 lobby.style.display = 'none';
