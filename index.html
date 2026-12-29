@@ -794,7 +794,7 @@ cx.fillText('PAUSED', 200, 200);
 }
 requestAnimationFrame(loop);
 }
-const COUNTER_URL = 'counterapi.com';
+const COUNTER_URL = 'https://counterapi.com';
 const alreadyCounted = sessionStorage.getItem('arc_counted');
 fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
 .then(res => res.json())
@@ -809,3 +809,6 @@ document.getElementById('vcount').textContent = '1';
 renderLobby();
 requestAnimationFrame(loop);
 })();
+</script>
+</body>
+</html>
