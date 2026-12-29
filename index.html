@@ -638,89 +638,90 @@ const MAZE = [
 '#.#######.#.######.#',
 '####################'
 ];
-const chomper = {
-id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
-init(){ this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0; this.loadMap(); },
-loadMap(){
-this.ghosts=[]; const gCols=['#f43f5e','#38bdf8','#fb923c','#f472b6']; let gi=0;
-this.map=MAZE.map((row,r)=>row.split('').map((ch,c)=>{
-if(ch==='P'){ this.px=c; this.py=r; return ' '; }
-if(ch==='G'){ this.ghosts.push({x:c,y:r,hx:c,hy:r,dx:0,dy:-1,c:gCols[gi++%4]}); return ' '; }
-return ch;
-}));
-this.dir={x:0,y:0}; this.next={x:0,y:0};
-},
-resetPos(){ this.px=10; this.py=15; this.dir={x:0,y:0}; this.next={x:0,y:0}; this.ghosts.forEach(g=>{ g.x=g.hx; g.y=g.hy; g.dx=0; g.dy=-1; }); },
-canWalk(x,y){ const wx=(x+20)%20; if(y<0||y>=20) return false; const t=this.map[y][wx]; return t!=='#'&&t!=='-'; },
-input(k){
-if(this.over&&k==='ACTION') return this.init();
-if(k==='UP') this.next={x:0,y:-1};
-if(k==='DOWN') this.next={x:0,y:1};
-if(k==='LEFT') this.next={x:-1,y:0};
-if(k==='RIGHT') this.next={x:1,y:0};
-},
-update(dt){
-if(this.over) return;
-if(this.fright>0) this.fright=Math.max(0,this.fright-dt);
-if((this.t+=dt)>=0.14){
-this.t=0;
-if(this.canWalk(this.px+this.next.x,this.py+this.next.y)) this.dir=this.next;
-if(this.canWalk(this.px+this.dir.x,this.py+this.dir.y)){
-this.px=(this.px+this.dir.x+20)%20; this.py+=this.dir.y;
-const tile=this.map[this.py][this.px];
-if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=10; setBest(this.id,this.score); beep(760,.02); }
-if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=50; setBest(this.id,this.score); this.fright=7; beep(920,.07); }
-if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=300; setBest(this.id,this.score); this.loadMap(); }
-}
-}
-if((this.gt+=dt)>=(this.fright>0?0.24:0.18)){
-this.gt=0;
-const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
-for(const g of this.ghosts){
-const opts=dirs.filter(d=>!(d.x===-g.dx&&d.y===-g.dy)&&this.canWalk(g.x+d.x,g.y+d.y));
-const pool=opts.length?opts:dirs.filter(d=>this.canWalk(g.x+d.x,g.y+d.y));
-if(pool.length){
-pool.sort((a,b)=>{
-const da=Math.hypot(((g.x+a.x+20)%20)-this.px,(g.y+a.y)-this.py);
-const db=Math.hypot(((g.x+b.x+20)%20)-this.px,(g.y+b.y)-this.py);
-return this.fright>0 ? db-da : da-db;
-});
-const pick=Math.random()<0.75?pool [0]:pool[Math.floor(Math.random()pool.length)];
-g.dx=pick.x; g.dy=pick.y; g.x=(g.x+g.dx+20)%20; g.y+=g.dy;
-}
-}
-}
-for(const g of this.ghosts){
-if(g.x===this.px&&g.y===this.py){
-if(this.fright>0){ g.x=g.hx; g.y=g.hy; this.score+=100; setBest(this.id,this.score); beep(880,.06); }
-else{ beep(180,.2); if(--this.lives<=0) this.over=true; else this.resetPos(); break; }
-}
-}
-},
-render(){
-cx.fillStyle='#090d16'; cx.fillRect(0,0,W,H);
-for(let r=0;r<20;r++) for(let c=0;c<20;c++){
-const v=this.map[r][c];
-if(v==='#'){ cx.fillStyle='#1d4ed8'; cx.fillRect(c20+1,r20+1,18,18); }
-else if(v==='-'){ cx.fillStyle='#64748b'; cx.fillRect(c20,r20+8,20,4); }
-else if(v==='.'){ cx.fillStyle='#fde68a'; cx.beginPath(); cx.arc(c20+10,r20+10,2.5,0,Math.PI2); cx.fill(); }
-else if(v==='o'){ cx.fillStyle='#facc15'; cx.beginPath(); cx.arc(c20+10,r20+10,6,0,Math.PI2); cx.fill(); }
-}
-cx.fillStyle='#facc15'; cx.beginPath();
-const ang=Math.atan2(this.dir.y,this.dir.x)||0;
-const mouth=Math.floor(performance.now()/120)%2===0?0.25:0.05;
-cx.moveTo(this.px20+10,this.py20+10);
-cx.arc(this.px20+10,this.py20+10,8,ang+mouthMath.PI,ang+(2-mouth)Math.PI);
-cx.closePath(); cx.fill();
-for(const g of this.ghosts){
-cx.fillStyle=this.fright>0?'#3b82f6':g.c; box(g.x20+2,g.y20+2,16,16,6);
-cx.fillStyle='#ffffff'; cx.fillRect(g.x20+5,g.y20+6,3,3); cx.fillRect(g.x20+12,g.y*20+6,3,3);
-}
-cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left';
-cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,395);
-if(this.over) overlay('CAUGHT!','Press Space, R, or Click Below');
-}
-};
+  const chomper = {
+    id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
+    init(){ this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0; this.loadMap(); },
+    loadMap(){
+      this.ghosts=[]; const gCols=['#f43f5e','#38bdf8','#fb923c','#f472b6']; let gi=0;
+      this.map=MAZE.map((row,r)=>row.split('').map((ch,c)=>{
+        if(ch==='P'){ this.px=c; this.py=r; return ' '; }
+        if(ch==='G'){ this.ghosts.push({x:c,y:r,hx:c,hy:r,dx:0,dy:-1,c:gCols[gi++%4]}); return ' '; }
+        return ch;
+      }));
+      this.dir={x:0,y:0}; this.next={x:0,y:0};
+    },
+    resetPos(){ this.px=10; this.py=15; this.dir={x:0,y:0}; this.next={x:0,y:0}; this.ghosts.forEach(g=>{ g.x=g.hx; g.y=g.hy; g.dx=0; g.dy=-1; }); },
+    canWalk(x,y){ const wx=(x+20)%20; if(y<0||y>=20) return false; const t=this.map[y][wx]; return t!=='#'&&t!=='-'; },
+    input(k){
+      if(this.over&&k==='ACTION') return this.init();
+      if(k==='UP') this.next={x:0,y:-1};
+      if(k==='DOWN') this.next={x:0,y:1};
+      if(k==='LEFT') this.next={x:-1,y:0};
+      if(k==='RIGHT') this.next={x:1,y:0};
+    },
+    update(dt){
+      if(this.over) return;
+      if(this.fright>0) this.fright=Math.max(0,this.fright-dt);
+      if((this.t+=dt)>=0.14){
+        this.t=0;
+        if(this.canWalk(this.px+this.next.x,this.py+this.next.y)) this.dir=this.next;
+        if(this.canWalk(this.px+this.dir.x,this.py+this.dir.y)){
+          this.px=(this.px+this.dir.x+20)%20; this.py+=this.dir.y;
+          const tile=this.map[this.py][this.px];
+          if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=10; setBest(this.id,this.score); beep(760,.02); }
+          if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=50; setBest(this.id,this.score); this.fright=7; beep(920,.07); }
+          if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=300; setBest(this.id,this.score); this.loadMap(); }
+        }
+      }
+      if((this.gt+=dt)>=(this.fright>0?0.24:0.18)){
+        this.gt=0;
+        const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
+        for(const g of this.ghosts){
+          const opts=dirs.filter(d=>!(d.x===-g.dx&&d.y===-g.dy)&&this.canWalk(g.x+d.x,g.y+d.y));
+          const pool=opts.length?opts:dirs.filter(d=>this.canWalk(g.x+d.x,g.y+d.y));
+          if(pool.length){
+            pool.sort((a,b)=>{
+              const da=Math.hypot(((g.x+a.x+20)%20)-this.px,(g.y+a.y)-this.py);
+              const db=Math.hypot(((g.x+b.x+20)%20)-this.px,(g.y+b.y)-this.py);
+              return this.fright>0 ? db-da : da-db;
+            });
+            const pick=Math.random()<0.75?pool[0]:pool[Math.floor(Math.random()*pool.length)];
+            g.dx=pick.x; g.dy=pick.y; g.x=(g.x+g.dx+20)%20; g.y+=g.dy;
+          }
+        }
+      }
+      for(const g of this.ghosts){
+        if(g.x===this.px&&g.y===this.py){
+          if(this.fright>0){ g.x=g.hx; g.y=g.hy; this.score+=100; setBest(this.id,this.score); beep(880,.06); }
+          else{ beep(180,.2); if(--this.lives<=0) this.over=true; else this.resetPos(); break; }
+        }
+      }
+    },
+    render(){
+      cx.fillStyle='#090d16'; cx.fillRect(0,0,W,H);
+      for(let r=0;r<20;r++) for(let c=0;c<20;c++){
+        const v=this.map[r][c];
+        if(v==='#'){ cx.fillStyle='#1d4ed8'; cx.fillRect(c*20+1,r*20+1,18,18); }
+        else if(v==='-'){ cx.fillStyle='#64748b'; cx.fillRect(c*20,r*20+8,20,4); }
+        else if(v==='.'){ cx.fillStyle='#fde68a'; cx.beginPath(); cx.arc(c*20+10,r*20+10,2.5,0,Math.PI*2); cx.fill(); }
+        else if(v==='o'){ cx.fillStyle='#facc15'; cx.beginPath(); cx.arc(c*20+10,r*20+10,6,0,Math.PI*2); cx.fill(); }
+      }
+      cx.fillStyle='#facc15'; cx.beginPath();
+      const ang=Math.atan2(this.dir.y,this.dir.x)||0;
+      const mouth=Math.floor(performance.now()/120)%2===0?0.25:0.05;
+      cx.moveTo(this.px*20+10,this.py*20+10);
+      cx.arc(this.px*20+10,this.py*20+10,8,ang+mouth*Math.PI,ang+(2-mouth)*Math.PI);
+      cx.closePath(); cx.fill();
+      for(const g of this.ghosts){
+        cx.fillStyle=this.fright>0?'#3b82f6':g.c; box(g.x*20+2,g.y*20+2,16,16,6);
+        cx.fillStyle='#ffffff'; cx.fillRect(g.x*20+5,g.y*20+6,3,3); cx.fillRect(g.x*20+12,g.y*20+6,3,3);
+      }
+      cx.fillStyle='#f8fafc'; cx.font='bold 12px monospace'; cx.textAlign='left';
+      cx.fillText('LIVES: '+'♥'.repeat(Math.max(0,this.lives)),8,395);
+      if(this.over) overlay('CAUGHT!','Press Space, R, or Click Below');
+    }
+  };
+
 const INST = { serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
 function renderLobby() {
 lobby.innerHTML = META.map(g =>
@@ -794,7 +795,7 @@ cx.fillText('PAUSED', 200, 200);
 }
 requestAnimationFrame(loop);
 }
-const COUNTER_URL = 'https://counterapi.com';
+  const COUNTER_URL = 'https://' + 'counterapi.com';
 const alreadyCounted = sessionStorage.getItem('arc_counted');
 fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
 .then(res => res.json())
