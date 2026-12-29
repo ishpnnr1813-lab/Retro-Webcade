@@ -313,8 +313,7 @@ window.onerror = function(msg) {
     ball(d){ this.bx=200; this.by=200; this.vx=250*d; this.vy=(Math.random()>.5?1:-1)*(120+Math.random()*90); this.spin=0; },
     input(k){ if(this.over&&k==='ACTION') return this.init(); if(k==='UP') this.py=Math.max(0,this.py-28); if(k==='DOWN') this.py=Math.min(330,this.py+28); },
     update(dt){
-      if(this.over||!this.started) return;
-      if(this.msg>0){ this.msg-=dt; return; }
+      if(this.over) return;
       if(this.mode==='timed'){ this.timeLeft=Math.max(0,this.timeLeft-dt); if(this.timeLeft<=0){ this.over=true; beep(440,.25); return; } }
       const prevPy=this.py;
       if(held.ArrowUp||held.KeyW) this.py=Math.max(0,this.py-320*dt);
@@ -776,7 +775,8 @@ const MAZE = [
       this.shoot(best,Math.atan2(ty-q.y,tx-q.x)+(Math.random()-.5)*.25,55+Math.random()*35);
     },
     update(dt){
-      if(this.over) return;
+      if(this.over||!this.started) return;
+      if(this.msg>0){ this.msg-=dt; return; }
       if(this.mode==='timed'&&(this.timeLeft=Math.max(0,this.timeLeft-dt))<=0){ this.over=true; this.drag=null; beep(440,.25); return; }
       if(!this.moving){ if(this.turn&&(this.wait-=dt)<=0) this.think(); return; }
       const h=dt/4;
@@ -920,17 +920,20 @@ cx.fillText('PAUSED', 200, 200);
 requestAnimationFrame(loop);
 }
   const COUNTER_URL = 'https://counterapi.com/api/retro-webcade-a7160a/view/visits';
-const alreadyCounted = sessionStorage.getItem('arc_counted');
-fetch(alreadyCounted ? COUNTER_URL + '?readOnly=true' : COUNTER_URL)
-.then(res => res.json())
-.then(data => {
-sessionStorage.setItem('arc_counted', '1');
-const total = data.value ?? data.count ?? 1;
-document.getElementById('vcount').textContent = Number(total).toLocaleString();
-})
-.catch(() => {
-document.getElementById('vcount').textContent = '1';
-});
+const vc = document.getElementById('vcount');
+let seen = false;
+try { seen = !!sessionStorage.getItem('arc_counted'); } catch (e) {}
+const giveUp = setTimeout(() => { vc.textContent = 'unavailable'; }, 8000);
+window.showCount = data => {
+  if (!data || data.value == null) return;
+  clearTimeout(giveUp);
+  vc.textContent = Number(data.value).toLocaleString();
+  try { sessionStorage.setItem('arc_counted', '1'); } catch (e) {}
+};
+const tag = document.createElement('script');
+tag.src = COUNTER_URL + '?callback=showCount' + (seen ? '&readOnly=true' : '');
+tag.onerror = () => { clearTimeout(giveUp); vc.textContent = 'unavailable'; };
+document.body.appendChild(tag);
 renderLobby();
 requestAnimationFrame(loop);
 })();
