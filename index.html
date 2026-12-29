@@ -59,6 +59,8 @@ footer.vbox .vquote{font-size:12px;color:#64748b;font-style:italic}
   </div>
 </header>
 
+<div id="welcome" style="width:100%;max-width:820px;margin-bottom:12px;padding:8px 14px;border:1px solid var(--accent);border-radius:10px;background:var(--panel);font-size:14px;font-weight:700;text-align:center"></div>
+
 <section id="info">
   <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of twelve classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press its shortcut key) to play; your best scores save automatically in your browser.</p>
   <div class="cmds">
@@ -139,11 +141,21 @@ window.onerror = function(msg) {
     bSound.blur();
   };
 
-  const getBest = id => Number(localStorage.getItem('arc_' + id) || 0);
+  const getBest = id => Number(localStorage.getItem((id === 'xp' ? 'arc_' : 'arc2_') + id) || 0);
   const setBest = (id, s) => {
-    if (s > getBest(id)) localStorage.setItem('arc_' + id, s);
+    if (s > getBest(id)) localStorage.setItem('arc2_' + id, s);
     hBest.textContent = getBest(id);
   };
+  let lastScore = 0;
+  function banner(){ document.getElementById('welcome').textContent = 'Lifetime XP: ' + getBest('xp').toLocaleString(); }
+  function countXp(){
+    const gained = cur.score - lastScore;
+    lastScore = cur.score;
+    if (gained <= 0 || cur.two) return;
+    const worth = cur.bestKey ? [0.5,1,2][level] : 1;
+    localStorage.setItem('arc_xp', getBest('xp') + gained * worth);
+    banner();
+  }
 
   const META = [
     { id:'serpent', key:'1', code:'Digit1', icon:'🐍', name:'Serpent', desc:'Collect energy orbs and grow without hitting walls or your tail.', keys:'Arrows / WASD • P: Pause • R: Restart' },
@@ -161,7 +173,7 @@ window.onerror = function(msg) {
   ];
 
   window.addEventListener('keydown', e => {
-    const c = e.code;
+        const c = e.code;
     if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(c)) e.preventDefault();
     held[c] = true;
     if (!cur) {
@@ -277,7 +289,7 @@ window.onerror = function(msg) {
       const h={x:this.body[0].x+this.dir.x,y:this.body[0].y+this.dir.y};
       if(h.x<0||h.x>=20||h.y<0||h.y>=20||this.body.some(s=>s.x===h.x&&s.y===h.y)){ this.over=true; beep(180,.2); return; }
       this.body.unshift(h);
-      if(h.x===this.food.x&&h.y===this.food.y){ this.score+=10; setBest(this.id,this.score); beep(820,.05); this.spawn(); }
+      if(h.x===this.food.x&&h.y===this.food.y){ this.score+=1; setBest(this.id,this.score); beep(820,.05); this.spawn(); }
       else this.body.pop();
     },
     render(){
@@ -300,14 +312,14 @@ window.onerror = function(msg) {
       this.p.m.forEach((r,ri)=>r.forEach((v,ci)=>{ if(v&&this.y+ri>=0) this.grid[this.y+ri][this.x+ci]=this.p.c; }));
       let ln=0;
       for(let r=19;r>=0;r--) if(this.grid[r].every(Boolean)){ this.grid.splice(r,1); this.grid.unshift(Array(10).fill(null)); ln++; r++; }
-      if(ln){ this.score+=[0,100,300,500,800][ln]; setBest(this.id,this.score); beep(900,.08); }
+      if(ln){ this.score+=ln; setBest(this.id,this.score); beep(900,.08); }
       this.spawn();
     },
     input(k){
       if(this.over&&k==='ACTION') return this.init();
       if(k==='LEFT'&&!this.hit(this.x-1,this.y,this.p.m)) this.x--;
       if(k==='RIGHT'&&!this.hit(this.x+1,this.y,this.p.m)) this.x++;
-      if(k==='DOWN'&&!this.hit(this.x,this.y+1,this.p.m)){ this.y++; setBest(this.id,++this.score); }
+      if(k==='DOWN'&&!this.hit(this.x,this.y+1,this.p.m)){ this.y++; }
       if(k==='UP'||k==='ACTION') this.rot();
     },
     update(dt){ if(this.over||(this.t+=dt)<0.45) return; this.t=0; if(!this.hit(this.x,this.y+1,this.p.m)) this.y++; else this.lock(); },
@@ -401,7 +413,7 @@ window.onerror = function(msg) {
         this.e.forEach(x=>{ if(x.ok){ x.x+=12*this.dir; if(x.x<=12||x.x>=360) edge=true; } });
         if(edge){ this.dir*=-1; this.e.forEach(x=>{ if(x.ok) x.y+=16; }); }
       }
-      this.b.forEach(x=>this.e.forEach(y=>{ if(y.ok&&x.x>=y.x&&x.x<=y.x+28&&x.y>=y.y&&x.y<=y.y+18){ y.ok=false; x.y=-20; this.score+=25; setBest(this.id,this.score); beep(620,.04); } }));
+      this.b.forEach(x=>this.e.forEach(y=>{ if(y.ok&&x.x>=y.x&&x.x<=y.x+28&&x.y>=y.y&&x.y<=y.y+18){ y.ok=false; x.y=-20; this.score+=1; setBest(this.id,this.score); beep(620,.04); } }));
       if(this.e.every(x=>!x.ok)) this.wave();
       if(this.e.some(x=>x.ok&&x.y>=348)){ this.over=true; beep(180,.2); }
     },
@@ -419,7 +431,7 @@ window.onerror = function(msg) {
     id:'merge', b:[], score:0,
     init(){ this.b=Array.from({length:4},()=>Array(4).fill(0)); this.score=0; this.add(); this.add(); },
     add(){ const e=[]; for(let r=0;r<4;r++) for(let c=0;c<4;c++) if(!this.b[r][c]) e.push([r,c]); if(e.length){ const [r,c]=e[Math.floor(Math.random()*e.length)]; this.b[r][c]=Math.random()<.85?2:4; } },
-    slide(row){ let a=row.filter(Boolean); for(let i=0;i<a.length-1;i++) if(a[i]===a[i+1]){ a[i]*=2; this.score+=a[i]; setBest(this.id,this.score); a[i+1]=0; } a=a.filter(Boolean); while(a.length<4) a.push(0); return a; },
+    slide(row){ let a=row.filter(Boolean); for(let i=0;i<a.length-1;i++) if(a[i]===a[i+1]){ a[i]*=2; this.score+=1; setBest(this.id,this.score); a[i+1]=0; } a=a.filter(Boolean); while(a.length<4) a.push(0); return a; },
     input(k){
       const p=JSON.stringify(this.b);
       if(k==='LEFT') this.b=this.b.map(r=>this.slide(r));
@@ -452,7 +464,7 @@ window.onerror = function(msg) {
     dig(r,c){
       const cell=this.g[r]&&this.g[r][c]; if(!cell||cell.r||cell.f) return;
       cell.r=true; if(cell.m){ this.over=true; beep(180,.2); return; }
-      this.score+=10; setBest(this.id,this.score);
+      this.score+=1; setBest(this.id,this.score);
       if(cell.n===0) for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) this.dig(r+dr,c+dc);
       if(this.g.flat().filter(x=>!x.r).length===12){ this.win=true; beep(960,.15); }
     },
@@ -502,7 +514,7 @@ window.onerror = function(msg) {
       if(this.bx<=7||this.bx>=393){ this.vx*=-1; beep(520,.02); }
       if(this.by<=7){ this.vy=Math.abs(this.vy); beep(520,.02); }
       if(this.vy>0&&this.by>=370&&this.by<=384&&this.bx>=this.px-4&&this.bx<=this.px+84){ this.vx=((this.bx-(this.px+40))/40)*270; this.vy=-Math.abs(this.vy)*1.015; beep(760,.03); }
-      for(const b of this.br) if(b.ok&&this.bx+6>=b.x&&this.bx-6<=b.x+b.w&&this.by+6>=b.y&&this.by-6<=b.y+b.h){ b.ok=false; this.vy*=-1; this.score+=20; setBest(this.id,this.score); beep(640,.04); break; }
+      for(const b of this.br) if(b.ok&&this.bx+6>=b.x&&this.bx-6<=b.x+b.w&&this.by+6>=b.y&&this.by-6<=b.y+b.h){ b.ok=false; this.vy*=-1; this.score+=1; setBest(this.id,this.score); beep(640,.04); break; }
       if(this.br.every(b=>!b.ok)){ this.wall(); this.reset(); beep(920,.12); }
       if(this.by>410){ beep(200,.15); if(--this.lives<=0) this.over=true; else this.reset(); }
     },
@@ -532,15 +544,15 @@ window.onerror = function(msg) {
       this.y=Math.min(330,this.y+this.vy*dt);
       if(this.y>=330) this.vy=0;
       this.spd=Math.min(460,this.spd+4.5*dt);
-      this.dist+=this.spd*dt*.05; this.score=Math.floor(this.dist); setBest(this.id,this.score);
+      this.dist+=this.spd*dt*.05;
       this.leg+=dt*14;
       if((this.st-=dt)<=0){
-        if(this.score>120&&Math.random()<.32) this.obs.push({t:'f',x:420,y:Math.random()<.5?284:306,w:28,h:16});
+        if(this.dist>120&&Math.random()<.32) this.obs.push({t:'f',x:420,y:Math.random()<.5?284:306,w:28,h:16});
         else{ const h=Math.random()<.5?34:26; this.obs.push({t:'c',x:420,y:330-h,w:(Math.random()<.4?2:1)*16,h}); }
         this.st=.95+Math.random()*.75;
       }
       const pw=this.duck?34:22, ph=this.duck?20:34, py=this.y-ph;
-      for(const o of this.obs){ o.x-=this.spd*dt; if(54+pw-4>o.x+3&&58<o.x+o.w-3&&py+ph-3>o.y+3&&py+3<o.y+o.h-3){ this.over=true; beep(170,.22); } }
+      for(const o of this.obs){ o.x-=this.spd*dt; if(!o.done&&o.x+o.w<54){ o.done=true; this.score++; setBest(this.id,this.score); } if(54+pw-4>o.x+3&&58<o.x+o.w-3&&py+ph-3>o.y+3&&py+3<o.y+o.h-3){ this.over=true; beep(170,.22); } }
       this.obs=this.obs.filter(o=>o.x+o.w>-20);
     },
     render(){
@@ -613,11 +625,11 @@ window.onerror = function(msg) {
         if(this.fy===40){
           const slot=Math.floor((this.fx+16)/80);
           if(slot>=0&&slot<5&&!this.homes[slot]){
-            this.homes[slot]=true; this.score+=100; setBest(this.id,this.score); beep(900,.08);
-            if(this.homes.every(Boolean)){ this.homes=[false,false,false,false,false]; this.score+=250; setBest(this.id,this.score); }
+            this.homes[slot]=true; this.score+=1; setBest(this.id,this.score); beep(900,.08);
+            if(this.homes.every(Boolean)){ this.homes=[false,false,false,false,false]; this.score+=1; setBest(this.id,this.score); }
             this.resetFrog();
           } else this.die();
-        } else { this.fy=Math.max(40,this.fy-40); this.score+=10; setBest(this.id,this.score); beep(660,.02); }
+        } else { this.fy=Math.max(40,this.fy-40); this.score+=1; setBest(this.id,this.score); beep(660,.02); }
       }
       if(k==='DOWN') this.fy=Math.min(360,this.fy+40);
       if(k==='LEFT') this.fx=Math.max(4,this.fx-40);
@@ -704,9 +716,9 @@ const MAZE = [
         if(this.canWalk(this.px+this.dir.x,this.py+this.dir.y)){
           this.px=(this.px+this.dir.x+20)%20; this.py+=this.dir.y;
           const tile=this.map[this.py][this.px];
-          if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=10; setBest(this.id,this.score); beep(760,.02); }
-          if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=50; setBest(this.id,this.score); this.fright=7; beep(920,.07); }
-          if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=300; setBest(this.id,this.score); this.loadMap(); }
+          if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=1; setBest(this.id,this.score); beep(760,.02); }
+          if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=1; setBest(this.id,this.score); this.fright=7; beep(920,.07); }
+          if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=1; setBest(this.id,this.score); this.loadMap(); }
         }
       }
       if((this.gt+=dt)>=(this.fright>0?0.24:0.18)){
@@ -728,7 +740,7 @@ const MAZE = [
       }
       for(const g of this.ghosts){
         if(g.x===this.px&&g.y===this.py){
-          if(this.fright>0){ g.x=g.hx; g.y=g.hy; this.score+=100; setBest(this.id,this.score); beep(880,.06); }
+          if(this.fright>0){ g.x=g.hx; g.y=g.hy; this.score+=1; setBest(this.id,this.score); beep(880,.06); }
           else{ beep(180,.2); if(--this.lives<=0) this.over=true; else this.resetPos(); break; }
         }
       }
@@ -948,6 +960,7 @@ if (cur) {
 if (!paused) cur.update(dt);
 cur.render();
 hScore.textContent = cur.score;
+countXp();
 if (paused) {
 cx.fillStyle = 'rgba(15,17,23,0.75)';
 cx.fillRect(0, 0, W, H);
@@ -975,6 +988,7 @@ tag.src = COUNTER_URL + '?callback=showCount' + (seen ? '&readOnly=true' : '');
 tag.onerror = () => { clearTimeout(giveUp); vc.textContent = 'unavailable'; };
 document.body.appendChild(tag);
 renderLobby();
+banner();
 requestAnimationFrame(loop);
 })();
 </script>
