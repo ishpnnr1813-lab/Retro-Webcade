@@ -88,7 +88,7 @@ footer.vbox .vquote{font-size:12px;color:#64748b;font-style:italic}
     <div class="kleg" id="kleg"></div>
     <div style="display:flex;gap:6px">
       <button class="btn" id="btn-mode" style="display:none">Mode: FREE (T)</button>
-      <button class="btn" id="btn-level" style="display:none">Level: NORMAL (L)</button>
+      <button class="btn" id="btn-level" style="display:none">Level: MEDIUM (L)</button>
       <button class="btn" id="btn-players" style="display:none">1 PLAYER (V)</button>
       <button class="btn" id="btn-pause">Pause (P)</button>
       <button class="btn" id="btn-restart">Restart (R)</button>
@@ -264,7 +264,7 @@ window.onerror = function(msg) {
   const lvKey = () => ['_easy','','_hard'][level];
   function cycleLevel(){
     level = (level + 1) % 3;
-    bLevel.textContent = 'Level: ' + ['EASY','NORMAL','HARD'][level] + ' (L)';
+    bLevel.textContent = 'Level: ' + ['EASY','MEDIUM','HARD'][level] + ' (L)';
     cur.init();
     hBest.textContent = getBest(cur.bestKey());
     beep(600, .04);
@@ -273,7 +273,7 @@ window.onerror = function(msg) {
 
   // 1. SERPENT
   const serpent = {
-    id:'serpent', body:[], dir:{x:1,y:0}, next:{x:1,y:0}, food:{x:10,y:10}, score:0, over:false, t:0,
+    id:'serpent', bestKey(){ return 'serpent'+lvKey(); }, body:[], dir:{x:1,y:0}, next:{x:1,y:0}, food:{x:10,y:10}, score:0, over:false, t:0,
     init(){ this.body=[{x:10,y:10},{x:9,y:10},{x:8,y:10}]; this.dir={x:1,y:0}; this.next={x:1,y:0}; this.score=0; this.over=false; this.t=0; this.spawn(); },
     spawn(){ do { this.food={x:Math.floor(Math.random()*20),y:Math.floor(Math.random()*20)}; } while(this.body.some(s=>s.x===this.food.x&&s.y===this.food.y)); },
     input(k){
@@ -284,12 +284,12 @@ window.onerror = function(msg) {
       if(k==='RIGHT'&&this.dir.x===0) this.next={x:1,y:0};
     },
     update(dt){
-      if(this.over||(this.t+=dt)<0.1) return;
+      if(this.over||(this.t+=dt)<[0.15,0.1,0.07][level]) return;
       this.t=0; this.dir=this.next;
       const h={x:this.body[0].x+this.dir.x,y:this.body[0].y+this.dir.y};
       if(h.x<0||h.x>=20||h.y<0||h.y>=20||this.body.some(s=>s.x===h.x&&s.y===h.y)){ this.over=true; beep(180,.2); return; }
       this.body.unshift(h);
-      if(h.x===this.food.x&&h.y===this.food.y){ this.score+=1; setBest(this.id,this.score); beep(820,.05); this.spawn(); }
+      if(h.x===this.food.x&&h.y===this.food.y){ this.score+=1; setBest(this.bestKey(),this.score); beep(820,.05); this.spawn(); }
       else this.body.pop();
     },
     render(){
@@ -606,7 +606,7 @@ window.onerror = function(msg) {
 
   // 10. ROAD HOPPER
   const road = {
-    id:'road', fx:184, fy:360, lanes:[], homes:[], score:0, lives:3, over:false,
+    id:'road', bestKey(){ return 'road'+['_easy','_medium',''][level]; }, fx:184, fy:360, lanes:[], homes:[], score:0, lives:3, over:false,
     init(){
       this.score=0; this.lives=3; this.over=false; this.homes=[false,false,false,false,false]; this.resetFrog();
       this.lanes=[
@@ -625,11 +625,11 @@ window.onerror = function(msg) {
         if(this.fy===40){
           const slot=Math.floor((this.fx+16)/80);
           if(slot>=0&&slot<5&&!this.homes[slot]){
-            this.homes[slot]=true; this.score+=1; setBest(this.id,this.score); beep(900,.08);
-            if(this.homes.every(Boolean)){ this.homes=[false,false,false,false,false]; this.score+=1; setBest(this.id,this.score); }
+            this.homes[slot]=true; this.score+=1; setBest(this.bestKey(),this.score); beep(900,.08);
+            if(this.homes.every(Boolean)){ this.homes=[false,false,false,false,false]; this.score+=1; setBest(this.bestKey(),this.score); }
             this.resetFrog();
           } else this.die();
-        } else { this.fy=Math.max(40,this.fy-40); this.score+=1; setBest(this.id,this.score); beep(660,.02); }
+        } else { this.fy=Math.max(40,this.fy-40); this.score+=1; setBest(this.bestKey(),this.score); beep(660,.02); }
       }
       if(k==='DOWN') this.fy=Math.min(360,this.fy+40);
       if(k==='LEFT') this.fx=Math.max(4,this.fx-40);
@@ -640,13 +640,13 @@ window.onerror = function(msg) {
       let onLog=false;
       for(const ln of this.lanes){
         for(let i=0;i<ln.items.length;i++){
-          ln.items[i]+=ln.spd*dt;
+          ln.items[i]+=ln.spd*dt*[0.5,0.75,1][level];
           if(ln.spd>0&&ln.items[i]>420) ln.items[i]=-ln.w;
           if(ln.spd<0&&ln.items[i]+ln.w<-20) ln.items[i]=400;
           if(this.fy===ln.y){
             const hit=this.fx+26>ln.items[i]+3&&this.fx+6<ln.items[i]+ln.w-3;
             if(ln.r===0&&hit) return this.die();
-            if(ln.r===1&&hit){ onLog=true; this.fx+=ln.spd*dt; }
+            if(ln.r===1&&hit){ onLog=true; this.fx+=ln.spd*dt*[0.5,0.75,1][level]; }
           }
         }
       }
@@ -901,7 +901,7 @@ function renderLobby() {
         '<h3>' + g.name + '</h3>' +
         '<p>' + g.desc + '</p>' +
       '</div>' +
-      '<div class="cbest">BEST: ' + getBest(g.id === 'duel' ? duel.bestKey() : g.id === 'soccer' ? soccer.bestKey() : g.id) + '</div>' +
+      '<div class="cbest">BEST: ' + getBest(INST[g.id].bestKey ? INST[g.id].bestKey() : g.id) + '</div>' +
     '</div>'
   ).join('');
 }
