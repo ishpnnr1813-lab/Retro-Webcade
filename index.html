@@ -303,7 +303,7 @@ window.onerror = function(msg) {
   // 2. BLOCK STACK
   const SH = [{m:[[1,1,1,1]],c:'#38bdf8'},{m:[[1,1],[1,1]],c:'#facc15'},{m:[[0,1,0],[1,1,1]],c:'#a855f7'},{m:[[1,0,0],[1,1,1]],c:'#3b82f6'},{m:[[0,0,1],[1,1,1]],c:'#fb923c'},{m:[[1,1,0],[0,1,1]],c:'#4ade80'},{m:[[0,1,1],[1,1,0]],c:'#f43f5e'}];
   const stack = {
-    id:'stack', grid:[], p:null, x:3, y:0, score:0, over:false, t:0,
+    id:'stack', bestKey(){ return 'stack'+lvKey(); }, grid:[], p:null, x:3, y:0, score:0, over:false, t:0,
     init(){ this.grid=Array.from({length:20},()=>Array(10).fill(null)); this.score=0; this.over=false; this.t=0; this.spawn(); },
     spawn(){ const s=SH[Math.floor(Math.random()*7)]; this.p={m:s.m.map(r=>[...r]),c:s.c}; this.x=3; this.y=0; if(this.hit(this.x,this.y,this.p.m)) this.over=true; },
     hit(nx,ny,m){ for(let r=0;r<m.length;r++) for(let c=0;c<m[r].length;c++) if(m[r][c]){ const gx=nx+c, gy=ny+r; if(gx<0||gx>=10||gy>=20||(gy>=0&&this.grid[gy][gx])) return true; } return false; },
@@ -312,7 +312,7 @@ window.onerror = function(msg) {
       this.p.m.forEach((r,ri)=>r.forEach((v,ci)=>{ if(v&&this.y+ri>=0) this.grid[this.y+ri][this.x+ci]=this.p.c; }));
       let ln=0;
       for(let r=19;r>=0;r--) if(this.grid[r].every(Boolean)){ this.grid.splice(r,1); this.grid.unshift(Array(10).fill(null)); ln++; r++; }
-      if(ln){ this.score+=ln; setBest(this.id,this.score); beep(900,.08); }
+      if(ln){ this.score+=ln; setBest(this.bestKey(),this.score); beep(900,.08); }
       this.spawn();
     },
     input(k){
@@ -322,7 +322,7 @@ window.onerror = function(msg) {
       if(k==='DOWN'&&!this.hit(this.x,this.y+1,this.p.m)){ this.y++; }
       if(k==='UP'||k==='ACTION') this.rot();
     },
-    update(dt){ if(this.over||(this.t+=dt)<0.45) return; this.t=0; if(!this.hit(this.x,this.y+1,this.p.m)) this.y++; else this.lock(); },
+    update(dt){ if(this.over||(this.t+=dt)<[0.65,0.45,0.25][level]) return; this.t=0; if(!this.hit(this.x,this.y+1,this.p.m)) this.y++; else this.lock(); },
     render(){
       cx.fillStyle='#111827'; cx.fillRect(0,0,W,H); cx.strokeStyle='#334155'; cx.strokeRect(99,0,202,400);
       this.grid.forEach((r,ri)=>r.forEach((c,ci)=>{ if(c){ cx.fillStyle=c; cx.fillRect(100+ci*20+1,ri*20+1,18,18); } }));
@@ -396,7 +396,7 @@ window.onerror = function(msg) {
 
   // 4. STAR DEFENDER
   const defender = {
-    id:'defender', px:180, b:[], e:[], dir:1, score:0, over:false, t:0, cd:0,
+    id:'defender', bestKey(){ return 'defender'+lvKey(); }, px:180, b:[], e:[], dir:1, score:0, over:false, t:0, cd:0,
     init(){ this.px=180; this.b=[]; this.dir=1; this.score=0; this.over=false; this.cd=0; this.wave(); },
     wave(){ this.e=[]; const cs=['#f43f5e','#fb923c','#facc15','#4ade80']; for(let r=0;r<4;r++) for(let c=0;c<8;c++) this.e.push({x:32+c*42,y:36+r*32,ok:true,c:cs[r]}); },
     fire(){ if(this.cd<=0&&this.b.length<4){ this.b.push({x:this.px+18,y:364}); this.cd=.22; beep(840,.03); } },
@@ -408,12 +408,12 @@ window.onerror = function(msg) {
       if(held.ArrowRight||held.KeyD) this.px=Math.min(354,this.px+260*dt);
       if(held.Space||held.Enter) this.fire();
       this.b.forEach(x=>x.y-=420*dt); this.b=this.b.filter(x=>x.y>0);
-      if((this.t+=dt)>=.35){
+      if((this.t+=dt)>=[.5,.35,.22][level]){
         this.t=0; let edge=false;
         this.e.forEach(x=>{ if(x.ok){ x.x+=12*this.dir; if(x.x<=12||x.x>=360) edge=true; } });
         if(edge){ this.dir*=-1; this.e.forEach(x=>{ if(x.ok) x.y+=16; }); }
       }
-      this.b.forEach(x=>this.e.forEach(y=>{ if(y.ok&&x.x>=y.x&&x.x<=y.x+28&&x.y>=y.y&&x.y<=y.y+18){ y.ok=false; x.y=-20; this.score+=1; setBest(this.id,this.score); beep(620,.04); } }));
+      this.b.forEach(x=>this.e.forEach(y=>{ if(y.ok&&x.x>=y.x&&x.x<=y.x+28&&x.y>=y.y&&x.y<=y.y+18){ y.ok=false; x.y=-20; this.score+=1; setBest(this.bestKey(),this.score); beep(620,.04); } }));
       if(this.e.every(x=>!x.ok)) this.wave();
       if(this.e.some(x=>x.ok&&x.y>=348)){ this.over=true; beep(180,.2); }
     },
@@ -428,17 +428,17 @@ window.onerror = function(msg) {
 
   // 5. TILE MERGE
   const merge = {
-    id:'merge', b:[], score:0,
+    id:'merge', bestKey(){ return 'merge'+lvKey(); }, b:[], score:0,
     init(){ this.b=Array.from({length:4},()=>Array(4).fill(0)); this.score=0; this.add(); this.add(); },
     add(){ const e=[]; for(let r=0;r<4;r++) for(let c=0;c<4;c++) if(!this.b[r][c]) e.push([r,c]); if(e.length){ const [r,c]=e[Math.floor(Math.random()*e.length)]; this.b[r][c]=Math.random()<.85?2:4; } },
-    slide(row){ let a=row.filter(Boolean); for(let i=0;i<a.length-1;i++) if(a[i]===a[i+1]){ a[i]*=2; this.score+=1; setBest(this.id,this.score); a[i+1]=0; } a=a.filter(Boolean); while(a.length<4) a.push(0); return a; },
+    slide(row){ let a=row.filter(Boolean); for(let i=0;i<a.length-1;i++) if(a[i]===a[i+1]){ a[i]*=2; this.score+=1; setBest(this.bestKey(),this.score); a[i+1]=0; } a=a.filter(Boolean); while(a.length<4) a.push(0); return a; },
     input(k){
       const p=JSON.stringify(this.b);
       if(k==='LEFT') this.b=this.b.map(r=>this.slide(r));
       else if(k==='RIGHT') this.b=this.b.map(r=>this.slide([...r].reverse()).reverse());
       else if(k==='UP') for(let c=0;c<4;c++){ const col=this.slide([0,1,2,3].map(r=>this.b[r][c])); for(let r=0;r<4;r++) this.b[r][c]=col[r]; }
       else if(k==='DOWN') for(let c=0;c<4;c++){ const col=this.slide([3,2,1,0].map(r=>this.b[r][c])).reverse(); for(let r=0;r<4;r++) this.b[r][c]=col[r]; }
-      if(JSON.stringify(this.b)!==p){ this.add(); beep(700,.03); }
+      if(JSON.stringify(this.b)!==p){ if(level!==0||Math.random()<.75) this.add(); if(level===2&&Math.random()<.25) this.add(); beep(700,.03); }
     },
     update(){},
     render(){
@@ -454,19 +454,19 @@ window.onerror = function(msg) {
 
   // 6. MINE GRID
   const mines = {
-    id:'mines', cx:0, cy:0, g:[], score:0, over:false, win:false,
+    id:'mines', bestKey(){ return 'mines'+lvKey(); }, cx:0, cy:0, g:[], score:0, over:false, win:false,
     init(){
       this.cx=0; this.cy=0; this.score=0; this.over=false; this.win=false;
       this.g=Array.from({length:10},()=>Array.from({length:10},()=>({m:false,r:false,f:false,n:0})));
-      let p=0; while(p<12){ const r=Math.floor(Math.random()*10),c=Math.floor(Math.random()*10); if(!this.g[r][c].m){ this.g[r][c].m=true; p++; } }
+      let p=0; while(p<[8,12,18][level]){ const r=Math.floor(Math.random()*10),c=Math.floor(Math.random()*10); if(!this.g[r][c].m){ this.g[r][c].m=true; p++; } }
       for(let r=0;r<10;r++) for(let c=0;c<10;c++){ let cnt=0; for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(this.g[r+dr]&&this.g[r+dr][c+dc]&&this.g[r+dr][c+dc].m) cnt++; this.g[r][c].n=cnt; }
     },
     dig(r,c){
       const cell=this.g[r]&&this.g[r][c]; if(!cell||cell.r||cell.f) return;
       cell.r=true; if(cell.m){ this.over=true; beep(180,.2); return; }
-      this.score+=1; setBest(this.id,this.score);
+      this.score+=1; setBest(this.bestKey(),this.score);
       if(cell.n===0) for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) this.dig(r+dr,c+dc);
-      if(this.g.flat().filter(x=>!x.r).length===12){ this.win=true; beep(960,.15); }
+      if(this.g.flat().filter(x=>!x.r).length===[8,12,18][level]){ this.win=true; beep(960,.15); }
     },
     input(k){
       if((this.over||this.win)&&k==='ACTION') return this.init();
@@ -500,7 +500,7 @@ window.onerror = function(msg) {
 
   // 7. BLOCK BREAKER
   const breaker = {
-    id:'breaker', px:160, bx:200, by:366, vx:200, vy:-245, br:[], score:0, lives:3, live:false, over:false,
+    id:'breaker', bestKey(){ return 'breaker'+lvKey(); }, px:160, bx:200, by:366, vx:200, vy:-245, br:[], score:0, lives:3, live:false, over:false,
     init(){ this.px=160; this.score=0; this.lives=3; this.over=false; this.reset(); this.wall(); },
     wall(){ this.br=[]; const rc=['#f43f5e','#fb923c','#facc15','#4ade80','#38bdf8']; for(let r=0;r<5;r++) for(let c=0;c<8;c++) this.br.push({x:14+c*47,y:44+r*22,w:43,h:16,ok:true,c:rc[r]}); },
     reset(){ this.live=false; this.bx=this.px+40; this.by=366; this.vx=(Math.random()>.5?1:-1)*200; this.vy=-245; },
@@ -510,11 +510,11 @@ window.onerror = function(msg) {
       if(held.ArrowLeft||held.KeyA) this.px=Math.max(6,this.px-350*dt);
       if(held.ArrowRight||held.KeyD) this.px=Math.min(314,this.px+350*dt);
       if(!this.live){ this.bx=this.px+40; this.by=366; return; }
-      this.bx+=this.vx*dt; this.by+=this.vy*dt;
+      this.bx+=this.vx*dt*[.75,1,1.3][level]; this.by+=this.vy*dt*[.75,1,1.3][level];
       if(this.bx<=7||this.bx>=393){ this.vx*=-1; beep(520,.02); }
       if(this.by<=7){ this.vy=Math.abs(this.vy); beep(520,.02); }
       if(this.vy>0&&this.by>=370&&this.by<=384&&this.bx>=this.px-4&&this.bx<=this.px+84){ this.vx=((this.bx-(this.px+40))/40)*270; this.vy=-Math.abs(this.vy)*1.015; beep(760,.03); }
-      for(const b of this.br) if(b.ok&&this.bx+6>=b.x&&this.bx-6<=b.x+b.w&&this.by+6>=b.y&&this.by-6<=b.y+b.h){ b.ok=false; this.vy*=-1; this.score+=1; setBest(this.id,this.score); beep(640,.04); break; }
+      for(const b of this.br) if(b.ok&&this.bx+6>=b.x&&this.bx-6<=b.x+b.w&&this.by+6>=b.y&&this.by-6<=b.y+b.h){ b.ok=false; this.vy*=-1; this.score+=1; setBest(this.bestKey(),this.score); beep(640,.04); break; }
       if(this.br.every(b=>!b.ok)){ this.wall(); this.reset(); beep(920,.12); }
       if(this.by>410){ beep(200,.15); if(--this.lives<=0) this.over=true; else this.reset(); }
     },
@@ -531,7 +531,7 @@ window.onerror = function(msg) {
 
   // 8. DINO RUN
   const dino = {
-    id:'dino', y:330, vy:0, duck:false, obs:[], spd:245, score:0, dist:0, over:false, st:1, leg:0,
+    id:'dino', bestKey(){ return 'dino'+lvKey(); }, y:330, vy:0, duck:false, obs:[], spd:245, score:0, dist:0, over:false, st:1, leg:0,
     init(){ this.y=330; this.vy=0; this.duck=false; this.obs=[]; this.spd=245; this.score=0; this.dist=0; this.over=false; this.st=1; },
     jump(){ if(this.over) return this.init(); if(this.y>=329){ this.vy=-520; beep(720,.04); } },
     input(k){ if(k==='ACTION'||k==='UP') this.jump(); },
@@ -552,7 +552,7 @@ window.onerror = function(msg) {
         this.st=.95+Math.random()*.75;
       }
       const pw=this.duck?34:22, ph=this.duck?20:34, py=this.y-ph;
-      for(const o of this.obs){ o.x-=this.spd*dt; if(!o.done&&o.x+o.w<54){ o.done=true; this.score++; setBest(this.id,this.score); } if(54+pw-4>o.x+3&&58<o.x+o.w-3&&py+ph-3>o.y+3&&py+3<o.y+o.h-3){ this.over=true; beep(170,.22); } }
+      for(const o of this.obs){ o.x-=this.spd*dt*[.75,1,1.3][level]; if(!o.done&&o.x+o.w<54){ o.done=true; this.score++; setBest(this.bestKey(),this.score); } if(54+pw-4>o.x+3&&58<o.x+o.w-3&&py+ph-3>o.y+3&&py+3<o.y+o.h-3){ this.over=true; beep(170,.22); } }
       this.obs=this.obs.filter(o=>o.x+o.w>-20);
     },
     render(){
@@ -574,17 +574,17 @@ window.onerror = function(msg) {
 
   // 9. FLAPPY HOPPER
   const hopper = {
-    id:'hopper', y:180, vy:0, pipes:[], score:0, go:false, over:false, t:0,
+    id:'hopper', bestKey(){ return 'hopper'+lvKey(); }, y:180, vy:0, pipes:[], score:0, go:false, over:false, t:0,
     init(){ this.y=180; this.vy=0; this.pipes=[]; this.score=0; this.go=false; this.over=false; this.t=0; },
     flap(){ if(this.over) return this.init(); this.go=true; this.vy=-310; beep(680,.04); },
     input(k){ if(k==='ACTION'||k==='UP') this.flap(); },
     update(dt){
       if(!this.go||this.over) return;
       this.vy+=880*dt; this.y+=this.vy*dt;
-      if((this.t+=dt)>=1.55){ this.t=0; this.pipes.push({x:420,gy:75+Math.random()*175,gh:112,sc:false}); }
+      if((this.t+=dt)>=1.55){ this.t=0; this.pipes.push({x:420,gy:75+Math.random()*175,gh:[140,112,94][level],sc:false}); }
       for(const p of this.pipes){
         p.x-=165*dt;
-        if(!p.sc&&p.x+26<95){ p.sc=true; setBest(this.id,++this.score); beep(880,.05); }
+        if(!p.sc&&p.x+26<95){ p.sc=true; setBest(this.bestKey(),++this.score); beep(880,.05); }
         if(105>p.x&&85<p.x+52&&(this.y-10<p.gy||this.y+10>p.gy+p.gh)){ this.over=true; beep(180,.2); }
       }
       this.pipes=this.pipes.filter(p=>p.x>-60);
@@ -687,7 +687,7 @@ const MAZE = [
 '####################'
 ];
   const chomper = {
-    id:'chomper', map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
+    id:'chomper', bestKey(){ return 'chomper'+lvKey(); }, map:[], px:10, py:15, dir:{x:0,y:0}, next:{x:0,y:0}, ghosts:[], fright:0, score:0, lives:3, over:false, t:0, gt:0,
     init(){ this.score=0; this.lives=3; this.over=false; this.fright=0; this.t=0; this.gt=0; this.loadMap(); },
     loadMap(){
       this.ghosts=[]; const gCols=['#f43f5e','#38bdf8','#fb923c','#f472b6']; let gi=0;
@@ -716,12 +716,12 @@ const MAZE = [
         if(this.canWalk(this.px+this.dir.x,this.py+this.dir.y)){
           this.px=(this.px+this.dir.x+20)%20; this.py+=this.dir.y;
           const tile=this.map[this.py][this.px];
-          if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=1; setBest(this.id,this.score); beep(760,.02); }
-          if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=1; setBest(this.id,this.score); this.fright=7; beep(920,.07); }
-          if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=1; setBest(this.id,this.score); this.loadMap(); }
+          if(tile==='.'){ this.map[this.py][this.px]=' '; this.score+=1; setBest(this.bestKey(),this.score); beep(760,.02); }
+          if(tile==='o'){ this.map[this.py][this.px]=' '; this.score+=1; setBest(this.bestKey(),this.score); this.fright=7; beep(920,.07); }
+          if(!this.map.some(r=>r.some(v=>v==='.'||v==='o'))){ this.score+=1; setBest(this.bestKey(),this.score); this.loadMap(); }
         }
       }
-      if((this.gt+=dt)>=(this.fright>0?0.24:0.18)){
+      if((this.gt+=dt)>=(this.fright>0?0.24:0.18)*[1.4,1,0.75][level]){
         this.gt=0;
         const dirs=[{x:1,y:0},{x:-1,y:0},{x:0,y:1},{x:0,y:-1}];
         for(const g of this.ghosts){
@@ -740,7 +740,7 @@ const MAZE = [
       }
       for(const g of this.ghosts){
         if(g.x===this.px&&g.y===this.py){
-          if(this.fright>0){ g.x=g.hx; g.y=g.hy; this.score+=1; setBest(this.id,this.score); beep(880,.06); }
+          if(this.fright>0){ g.x=g.hx; g.y=g.hy; this.score+=1; setBest(this.bestKey(),this.score); beep(880,.06); }
           else{ beep(180,.2); if(--this.lives<=0) this.over=true; else this.resetPos(); break; }
         }
       }
