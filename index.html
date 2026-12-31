@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <!-- Paste Google Search Console meta tag below -->
-<title>Retro Webcade — 12-in-1 Browser Arcade</title>
+<title>Retro Webcade — 13-in-1 Browser Arcade</title>
 <style>
 :root{--bg:#0f1117;--panel:#181c26;--hover:#222736;--border:#2c3347;--accent:#38bdf8;--accent2:#a855f7;--text:#f1f5f9;--muted:#94a3b8}
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;touch-action:manipulation}
@@ -62,9 +62,9 @@ footer.vbox .vquote{font-size:12px;color:#64748b;font-style:italic}
 <div id="welcome" style="width:100%;max-width:820px;margin-bottom:12px;padding:8px 14px;border:1px solid var(--accent);border-radius:10px;background:var(--panel);font-size:14px;font-weight:700;text-align:center"></div>
 
 <section id="info">
-  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of twelve classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press its shortcut key) to play; your best scores save automatically in your browser.</p>
+  <p>Welcome to <strong>Retro Webcade</strong> — a fast, ad-free collection of thirteen classic browser games built for laptops, Chromebooks, tablets, and phones. Click any game card below (or press its shortcut key) to play; your best scores save automatically in your browser.</p>
   <div class="cmds">
-    <div class="pill"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd> Quick Launch</div>
+    <div class="pill"><kbd>1</kbd>–<kbd>9</kbd>, <kbd>0</kbd>, <kbd>-</kbd>, <kbd>=</kbd>, <kbd>G</kbd> Quick Launch</div>
     <div class="pill"><kbd>Arrows</kbd> / <kbd>WASD</kbd> Move</div>
     <div class="pill"><kbd>Space</kbd> / <kbd>Enter</kbd> Jump, Flap, Fire, Rotate &amp; Dig</div>
     <div class="pill"><kbd>T</kbd> Switch Duel Mode</div>
@@ -143,17 +143,51 @@ window.onerror = function(msg) {
 
   const getBest = id => Number(localStorage.getItem((id === 'xp' ? 'arc_' : 'arc2_') + id) || 0);
   const setBest = (id, s) => {
-    if (s > getBest(id)) localStorage.setItem('arc2_' + id, s);
+    const old = getBest(id);
+    if (s > old) {
+      localStorage.setItem('arc2_' + id, s);
+      if (old > 0 && !cheered) { cheered = true; toast('⭐ NEW BEST!'); }
+    }
     hBest.textContent = getBest(id);
   };
   let lastScore = 0;
-  function banner(){ document.getElementById('welcome').textContent = 'Lifetime XP: ' + getBest('xp').toLocaleString(); }
+  const RANKS = [[0,'Unranked'],[10,'Newbie'],[100,'Beginner'],[500,'Rookie'],[2000,'Pro'],[5000,'Legend']];
+  const DAILY = [['serpent',15,'Eat 15 orbs in Serpent'],['stack',5,'Clear 5 rows in Block Stack'],['defender',30,'Zap 30 invaders in Star Defender'],['breaker',20,'Break 20 bricks in Block Breaker'],['dino',15,'Pass 15 obstacles in Dino Run'],['hopper',8,'Pass 8 pipes in Flappy Hopper'],['chomper',100,'Score 100 in Maze Chomper'],['simon',8,'Reach round 8 in Simon']];
+  const today = () => new Date().toDateString();
+  const daily = () => DAILY[Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000) % DAILY.length];
+  function banner(){
+    shownDay = today();
+    const xp = getBest('xp'), i = RANKS.filter(k => xp >= k[0]).length - 1, next = RANKS[i + 1];
+    const pct = next ? (xp - RANKS[i][0]) / (next[0] - RANKS[i][0]) * 100 : 100;
+    const done = localStorage.getItem('arc_daily') === today();
+    document.getElementById('welcome').innerHTML =
+      '<div>' + RANKS[i][1] + ' • Lifetime XP: ' + xp.toLocaleString() + (next ? ' • ' + next[1] + ' at ' + next[0] : '') + '</div>' +
+      '<div style="height:8px;margin:6px 0;border-radius:4px;background:var(--border)"><div style="height:8px;border-radius:4px;background:var(--accent);width:' + pct + '%"></div></div>' +
+      '<div style="font-weight:400">Daily challenge (Medium or Hard, +50 XP): ' + daily()[2] + (done ? ' ✅' : '') + '</div>' +
+      '<button class="btn btn-primary" style="margin-top:8px" onclick="this.blur(); window._daily()">🎯 ' + (done ? 'Play it again (you’ll get no points)' : 'Play daily challenge') + '</button>';
+  }
+  let cheered = false, practice = false, shownDay = '';
+  function toast(text){
+    const t = document.createElement('div');
+    t.textContent = text;
+    t.style.cssText = 'position:fixed;top:16px;left:50%;transform:translateX(-50%);background:#fbbf24;color:#111827;padding:10px 18px;border-radius:10px;font-weight:800;z-index:9;pointer-events:none';
+    document.body.appendChild(t);
+    [660,880,1100].forEach((f,n) => setTimeout(() => beep(f,.1), n * 110));
+    setTimeout(() => t.remove(), 1800);
+  }
   function countXp(){
     const gained = cur.score - lastScore;
     lastScore = cur.score;
-    if (gained <= 0 || cur.two) return;
+    if (gained < 0) cheered = false;
+    if (gained <= 0 || cur.two || practice) return;
     const worth = cur.bestKey ? [0.5,1,2][level] : 1;
-    localStorage.setItem('arc_xp', getBest('xp') + gained * worth);
+    let total = getBest('xp') + gained * worth;
+    const d = daily();
+    if (cur.id === d[0] && level >= 1 && cur.score >= d[1] && localStorage.getItem('arc_daily') !== today()) {
+      localStorage.setItem('arc_daily', today());
+      total += 50; toast('🎯 Daily challenge done! +50 XP');
+    }
+    localStorage.setItem('arc_xp', total);
     banner();
   }
 
@@ -169,6 +203,7 @@ window.onerror = function(msg) {
     { id:'hopper', key:'9', code:'Digit9', icon:'🐦', name:'Flappy Hopper', desc:'Tap or press Space to thread through narrow pipe gaps.', keys:'Space / ↑ / Tap: Flap' },
     { id:'road', key:'0', code:'Digit0', icon:'🐸', name:'Road Hopper', desc:'Dodge speeding traffic and ride river logs to reach the lily pads.', keys:'Arrows / WASD: Hop' },
     { id:'chomper', key:'-', code:'Minus', icon:'🟡', name:'Maze Chomper', desc:'Clear all maze pellets and eat power orbs to chomp ghosts.', keys:'Arrows / WASD: Steer' },
+    { id:'simon', key:'G', code:'KeyG', icon:'🎵', name:'Simon', desc:'Watch the colours, then copy the pattern.', keys:'Arrows or tap a colour • T: Mode' },
     { id:'soccer', key:'=', code:'Equal', icon:'⚽', name:'Soccer Pool', desc:'Flick your discs to knock the ball into the goal. Free, 60s Timed or First to 3 (T).', keys:'Drag & release • or ←/→ Aim, ↑/↓ Power, F Switch, Space Shoot, T Mode' }
   ];
 
@@ -892,7 +927,51 @@ const MAZE = [
   cv.addEventListener('pointermove',e=>{ if(cur===soccer&&!paused) soccer.pull(...spot(e)); });
   cv.addEventListener('pointerup',()=>{ if(cur===soccer&&!paused) soccer.release(); });
 
-const INST = { soccer, serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
+// 13. SIMON
+  const PADS = { UP:[0,'#22c55e',330], RIGHT:[1,'#ef4444',415], DOWN:[2,'#3b82f6',495], LEFT:[3,'#eab308',620] };
+  const simon = {
+    id:'simon', bestKey(){ return 'simon'+(this.timed?'_timed':'')+lvKey(); }, timed:false, left:60,
+    label(){ return this.timed?'Mode: 60s TIMED (T)':'Mode: CLASSIC (T)'; },
+    toggleMode(){ this.timed=!this.timed; bMode.textContent=this.label(); hBest.textContent=getBest(this.bestKey()); this.init(); beep(660,.04); }, seq:[], at:0, score:0, over:false, showing:true, t:0, lit:null, glow:0,
+    init(){ this.left=60; this.seq=[]; this.score=0; this.over=false; this.lit=null; this.glow=0; this.next(); },
+    next(){ this.seq.push(Object.keys(PADS)[Math.floor(Math.random()*4)]); this.at=0; this.showing=true; this.t=-0.6; },
+    flash(k,d){ this.lit=k; this.glow=d; beep(PADS[k][2],d); },
+    input(k){
+      if(this.over){ if(k==='ACTION') this.init(); return; }
+      if(this.showing||!PADS[k]) return;
+      this.flash(k,.2);
+      if(k!==this.seq[this.at]){ beep(150,.4); if(this.timed){ this.at=0; this.showing=true; this.t=-0.6; } else this.over=true; return; }
+      if(++this.at===this.seq.length){ this.score++; setBest(this.bestKey(),this.score); this.next(); }
+    },
+    update(dt){
+      if(this.glow>0) this.glow-=dt;
+      if(this.timed&&!this.over&&(this.left=Math.max(0,this.left-dt))<=0){ this.over=true; beep(440,.25); }
+      const gap=[0.8,0.55,0.35][level];
+      if(this.over||!this.showing||(this.t+=dt)<gap) return;
+      this.t=0;
+      if(this.at<this.seq.length) this.flash(this.seq[this.at++],gap*.6);
+      else { this.showing=false; this.at=0; }
+    },
+    render(){
+      cx.fillStyle='#111827'; cx.fillRect(0,0,W,H);
+      for(const k in PADS){
+        const [i,col]=PADS[k], a=-Math.PI*3/4+i*Math.PI/2;
+        cx.globalAlpha=(this.glow>0&&this.lit===k)?1:.3; cx.fillStyle=col;
+        cx.beginPath(); cx.moveTo(200,200); cx.arc(200,200,185,a+.03,a+Math.PI/2-.03); cx.closePath(); cx.fill();
+      }
+      cx.globalAlpha=1; cx.fillStyle='#f8fafc'; cx.font='bold 20px sans-serif'; cx.textAlign='center'; cx.textBaseline='middle';
+      cx.fillText(this.showing?'WATCH':'YOUR TURN',200,200);
+      if(this.timed){ cx.font='bold 14px monospace'; cx.fillText('TIME: '+Math.ceil(this.left)+'s',200,228); }
+      if(this.over) overlay(this.timed?'TIME’S UP! ROUNDS: '+this.score:'WRONG ONE!','Press Space, R, or Click Below');
+    }
+  };
+  cv.addEventListener('pointerdown', e => {
+    if (cur !== simon || paused || simon.over) return;
+    const b = cv.getBoundingClientRect(), x = e.clientX - b.left - b.width/2, y = e.clientY - b.top - b.height/2;
+    simon.input(Math.abs(x) > Math.abs(y) ? (x > 0 ? 'RIGHT' : 'LEFT') : (y > 0 ? 'DOWN' : 'UP'));
+  });
+
+const INST = { simon, soccer, serpent, stack, duel, defender, merge, mines, breaker, dino, hopper, road, chomper };
 function renderLobby() {
   lobby.innerHTML = META.map(g =>
     '<div class="card" onclick="window._open(\'' + g.id + '\')">' +
@@ -906,6 +985,8 @@ function renderLobby() {
   ).join('');
 }
 function openGame(id) {
+cheered = false;
+practice = false;
 const m = META.find(g => g.id === id);
 cur = INST[id];
 paused = false;
@@ -919,7 +1000,8 @@ bPlayers.style.display = id === 'duel' ? 'inline-block' : 'none';
 if (id === 'duel' && duel.two) kleg.textContent = 'Left: W/S • Right: ↑/↓ • or drag your side';
 cv.style.touchAction = 'none';
 bLevel.style.display = cur.bestKey ? 'inline-block' : 'none';
-bMode.style.display = (id === 'duel' || id === 'soccer') ? 'inline-block' : 'none';
+if (id === 'simon') bMode.textContent = simon.label();
+bMode.style.display = (id === 'duel' || id === 'soccer' || id === 'simon') ? 'inline-block' : 'none';
 cur.init();
 info.style.display = 'none';
 lobby.style.display = 'none';
@@ -928,6 +1010,12 @@ bLobby.style.display = 'inline-block';
 beep(780, 0.05);
 }
 window._open = openGame;
+window._daily = () => {
+  if (level < 1) level = 1;
+  bLevel.textContent = 'Level: ' + ['EASY','MEDIUM','HARD'][level] + ' (L)';
+  openGame(daily()[0]);
+  practice = localStorage.getItem('arc_daily') === today();
+};
 function showLobby() {
 cur = null;
 paused = false;
@@ -956,6 +1044,7 @@ let last = performance.now();
 function loop(now) {
 const dt = Math.min(0.05, (now - last) / 1000);
 last = now;
+if (shownDay !== today()) banner();
 if (cur) {
 if (!paused) cur.update(dt);
 cur.render();
